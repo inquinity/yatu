@@ -1,41 +1,29 @@
 #!/bin/bash
 #
-# Publish a release: tag, GitHub release, cask, tap.
+# Build, notarize, verify and publish a release of Yatu, one stage at a time:
 #
-# This does NOT build. Run these first, in order:
+#   check -> build -> notarize -> verify -> push -> draft -> publish -> cask -> record
 #
-#   bin/build.sh --release
-#   bin/notarize.sh
-#   bin/package.sh
+# `just release` prepares the tagged release commit first (docs/RELEASING.md). The stages
+# before `push` stay on this Mac and build from the tagged commit; `push`, `draft`, `publish`
+# and `cask` change something outside this Mac and do nothing without --go.
 #
-# Then this verifies what they produced and publishes it. The split is
-# deliberate: building is slow and repeatable, publishing is fast and is not.
+# ## Why the checks are what they are
 #
-# ## Why this exists
+# The first releases were done by hand, and three things went wrong or nearly did. Each has
+# a check here, and each check is the reason for a step that would otherwise look like ceremony:
 #
-# The first two releases were done by hand, and three things went wrong or
-# nearly did. Each has a check here, and each check is the reason for a step
-# that would otherwise look like ceremony:
+#   1. The DMG was four commits stale. A release artifact must be built from the commit being
+#      tagged, so the app's YatuBuildCommit is compared to HEAD and a mismatch stops everything.
+#   2. `gh release create` resolved the repository to the UPSTREAM project and tried to publish
+#      there; only --verify-tag refused it. Every gh call here pins --repo explicitly, and
+#      origin's URL is checked before anything is pushed. Nothing is ever inferred from remotes.
+#   3. The cask's sha256 was nearly taken from the local file. Re-notarizing produces a different
+#      file, so the hash is computed from the asset DOWNLOADED BACK from the release, and that
+#      download is checked against Gatekeeper before the tap is committed.
 #
-#   1. The DMG was four commits stale. A release artifact must be built from
-#      the commit being tagged, so the app's YatuBuildCommit is compared to
-#      HEAD and a mismatch stops everything.
-#   2. `gh release create` resolved the repository to the UPSTREAM project and
-#      tried to publish there; only --verify-tag refused it. Every gh call here
-#      pins --repo explicitly, and origin's URL is checked before anything is
-#      pushed. Nothing is ever inferred from remotes.
-#   3. The cask's sha256 was nearly taken from the local file. Re-notarizing
-#      produces a different file, so the hash is computed from the asset
-#      DOWNLOADED BACK from the release, and that download is checked against
-#      Gatekeeper before the tap is pushed.
-#
-# ## Dry run by default
-#
-# Without --go nothing is created, pushed or uploaded. That is not a courtesy;
-# a release is the one thing here that cannot be taken back.
-#
-# The full colour palette is declared in every script by convention, so the set
-# is identical everywhere; not every script uses every colour.
+# The full colour palette is declared in every script by convention, so the set is identical
+# everywhere; not every script uses every colour.
 # shellcheck disable=SC2034
 set -euo pipefail
 
@@ -63,36 +51,32 @@ RELEASE_BRANCH="main"
 TEAM_ID="45GJWJVQN2"
 APP_NAME="Yatu"
 OUTPUT_DIR="dist"
-NOTES_FILE="docs/release-notes/UNRELEASED.md"
-# The token that means "these notes have not been written". The guard below and
-# the template written after each release must agree on it, or the guard stops
-# guarding silently; bin/test-scripts.sh holds them together.
-NOTES_MARKER="UNWRITTEN"
-TAP_CLONE="${TAP_CLONE:-$HOME/dev/projects/homebrew-tap}"
-CASK_FILE="Casks/yatu.rb"
+CASK_NAME="yatu"
+STAGES="check build notarize verify push draft publish cask record"
 
+stage=""
 go=0
+tap_directory="${TAP_CLONE:-}"
 
 usage() {
-    print_colored "$COLOR_YELLOW" "Usage: $(basename "$0") [--go] [-h|--help]
+    print_colored "$COLOR_YELLOW" "Usage: $(basename "$0") <stage> [--go] [--tap DIR] [-h|--help]
 
-Verify the built artifacts and publish a release of $REPO.
-
-Build first:
-  bin/build.sh --release && bin/notarize.sh && bin/package.sh
-
-Without --go this checks everything and changes nothing.
-
-With --go it will, in order:
-  tag and push, create the GitHub release, read the sha256 back from the
-  PUBLISHED asset, update the cask, audit it, and push the tap.
+Stages, in order: $STAGES
+  check     clean tree, signed tag on HEAD, release commit, notes, tests, lint, origin
+  build     scripts/build.sh --release from the tagged commit; the app must report HEAD
+  notarize  scripts/notarize.sh, then scripts/package.sh (the DMG and SHA256SUMS)
+  verify    app and image signed, notarized, stapled; Gatekeeper accepts a quarantined copy
+  push      (--go) push $RELEASE_BRANCH and the tag to origin; refuses a tag that fails git tag -v
+  draft     (--go) create the GitHub Release as a draft with the DMG and SHA256SUMS
+  publish   (--go) check the draft's download against the recorded SHA-256, then make it public
+  cask      (--go --tap DIR) bump the cask in the tap clone from the published asset, audit it,
+            commit it there (never pushed)
+  record    commit the next revision as the new target version
 
 Options:
-      --go        Actually publish. Everything below is irreversible.
-  -h, --help      Show this help
-
-Environment:
-  TAP_CLONE   Homebrew tap working copy. Default: \$HOME/dev/projects/homebrew-tap"
+      --go        Allow the stages that change something outside this Mac.
+      --tap DIR   Local clone of the homebrew tap. Default: \$TAP_CLONE
+  -h, --help      Show this help"
 }
 
 die() {
@@ -100,233 +84,236 @@ die() {
     exit 1
 }
 
-step() { print_colored "$COLOR_CYAN" "$1"; }
 ok()   { print_colored "$COLOR_GREEN" "  $1"; }
-
-# Retitle the notes from "# Unreleased" to "# <version>".
-#
-# One file is both the working notes and the published release body, so its
-# heading is wrong in one of those two roles at any moment. It is archived as
-# <version>.md after the release, but nothing rewrote the heading -- so the tag
-# message and the GitHub release body both announced "Unreleased" unless someone
-# retitled it by hand first. 1.0.2 was retitled by hand.
-#
-# Called only on the publish path: a dry run changes nothing.
-retitle_notes() {
-    local heading="# $version"
-    [[ "$(head -1 "$NOTES_FILE")" == "$heading" ]] && return 0
-
-    local rewritten
-    rewritten="$(mktemp "${TMPDIR:-/tmp}/yatu-notes.XXXXXX")" || die "could not write the notes"
-    { printf '%s\n' "$heading"; tail -n +2 "$NOTES_FILE"; } > "$rewritten" \
-        || { rm -f "$rewritten"; die "could not retitle $NOTES_FILE"; }
-    mv "$rewritten" "$NOTES_FILE" || { rm -f "$rewritten"; die "could not replace $NOTES_FILE"; }
-    ok "retitled the notes '$heading'"
-}
 
 while (( $# )); do
     case "$1" in
         --go)      go=1 ;;
+        --tap)     tap_directory="${2:?--tap needs the folder of the local tap clone}"; shift ;;
         -h|--help) usage; exit 0 ;;
-        *) print_colored "$COLOR_RED" "Unknown argument: $1"; usage; exit 2 ;;
+        -*)        print_colored "$COLOR_RED" "Unknown argument: $1"; usage; exit 2 ;;
+        *)
+            [[ -z "$stage" ]] || die "only one stage at a time (got \"$stage\" and \"$1\")"
+            stage="$1" ;;
     esac
     shift
 done
+[[ -n "$stage" ]] || { usage; exit 2; }
+[[ " $STAGES " == *" $stage "* ]] || die "unknown stage \"$stage\" (stages: $STAGES)"
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-command -v gh >/dev/null || die "gh is required"
-command -v brew >/dev/null || die "brew is required"
-
-version="$(bin/ver short)"
+version="$(scripts/ver)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the version \"$version\" in Version.xcconfig is not MAJOR.MINOR.REVISION"
 tag="v$version"
-dmg="$OUTPUT_DIR/$APP_NAME-$version.dmg"
+# The release commit holds the build number; read it from HEAD, not the working tree.
+build_number="$(git show HEAD:Version.xcconfig | awk -F' *= *' '$1 == "CURRENT_PROJECT_VERSION" { print $2; exit }')"
+[[ "$build_number" =~ ^[0-9]+$ ]] || die "no build number in Version.xcconfig at HEAD"
+release_subject="Release $version build $build_number"
+notes_file="docs/release-notes/$version.md"
 app="$OUTPUT_DIR/$APP_NAME.app"
+dmg_name="$APP_NAME-$version.dmg"
+dmg="$OUTPUT_DIR/$dmg_name"
+checksums="$OUTPUT_DIR/SHA256SUMS"
+verified_marker="build.noindex/release-verified-$version"
 
-print_colored "$COLOR_BRIGHTYELLOW" "Releasing $REPO $tag$( ((go)) || printf ' — DRY RUN' )"
-printf '\n'
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/yatu-release.XXXXXX")"
+trap 'rm -rf "$scratch"' EXIT
 
-# MARK: - The repository
-
-step "Repository"
-
-actual_origin="$(git remote get-url origin 2>/dev/null || true)"
-[[ "$actual_origin" == "$ORIGIN_URL" ]] \
-    || die "origin is '$actual_origin', expected '$ORIGIN_URL'.
-  Refusing to publish from a clone that is not $REPO."
-ok "origin is $REPO"
-
-branch="$(git rev-parse --abbrev-ref HEAD)"
-[[ "$branch" == "$RELEASE_BRANCH" ]] || die "on branch '$branch', expected '$RELEASE_BRANCH'"
-
-[[ -z "$(git status --porcelain)" ]] || {
-    git status --short >&2
-    die "the tree is not clean"
+require_go() {
+    # require_go <what would happen>
+    if (( ! go )); then
+        print_colored "$COLOR_YELLOW" "$stage would: $1"
+        die "$stage changes something outside this Mac; run it again with --go"
+    fi
 }
-ok "on $RELEASE_BRANCH, tree clean"
 
-git fetch --quiet origin "$RELEASE_BRANCH" || die "could not fetch origin/$RELEASE_BRANCH"
-behind="$(git rev-list --count "HEAD..origin/$RELEASE_BRANCH")"
-ahead="$(git rev-list --count "origin/$RELEASE_BRANCH..HEAD")"
-(( behind == 0 )) || die "HEAD is $behind commit(s) behind origin/$RELEASE_BRANCH"
-(( ahead == 0 )) || die "HEAD is $ahead commit(s) ahead of origin/$RELEASE_BRANCH; push first"
-ok "in sync with origin/$RELEASE_BRANCH"
+dmg_sha256() { shasum -a 256 "$dmg" | awk '{print $1}'; }
 
-if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
-    die "$tag already exists locally. Bump the version with: bin/ver bump patch"
-fi
-if git ls-remote --exit-code --tags origin "$tag" >/dev/null 2>&1; then
-    die "$tag already exists on origin"
-fi
-ok "$tag is free"
+# A signed annotated tag on HEAD whose signature verifies.
+tag_is_signed_on_head() {
+    [[ "$(git cat-file -t "$tag" 2>/dev/null)" == "tag" ]] \
+        && [[ "$(git rev-parse "${tag}^{commit}" 2>/dev/null)" == "$(git rev-parse HEAD)" ]] \
+        && git tag -v "$tag" >/dev/null 2>&1
+}
 
-# MARK: - The artifact
+# The artifact must come from the commit being tagged (reason 1).
+app_is_from_head() {
+    local built_from
+    built_from="$(/usr/libexec/PlistBuddy -c "Print :YatuBuildCommit" "$app/Contents/Info.plist" 2>/dev/null || true)"
+    [[ "$built_from" == "$(scripts/build-id --commit)" && "$built_from" != *+ ]] \
+        || die "the built app is from '$built_from' but HEAD is '$(scripts/build-id --commit)'.
+  A release artifact must be built from the commit it is tagged as. Run: just publish build"
+}
 
-step "Artifact"
+release_is_draft() {
+    gh release view "$tag" --repo "$REPO" --json isDraft -q .isDraft 2>/dev/null
+}
 
-[[ -d "$app" ]] || die "$app is missing. Run: bin/build.sh --release"
-[[ -f "$dmg" ]] || die "$dmg is missing. Run: bin/package.sh"
+stage_check() {
+    command -v gh >/dev/null || die "gh is required"
+    command -v just >/dev/null || die "just is required"
+    local actual_origin
+    actual_origin="$(git remote get-url origin 2>/dev/null || true)"
+    [[ "$actual_origin" == "$ORIGIN_URL" ]] \
+        || die "origin is '$actual_origin', expected '$ORIGIN_URL'. Refusing to release from a clone that is not $REPO."
+    ok "origin is $REPO"
+    [[ "$(git rev-parse --abbrev-ref HEAD)" == "$RELEASE_BRANCH" ]] || die "not on $RELEASE_BRANCH"
+    [[ -z "$(git status --porcelain)" ]] || { git status --short >&2; die "the tree is not clean"; }
+    ok "on $RELEASE_BRANCH, tree clean"
+    tag_is_signed_on_head || die "$tag is not a signed tag on HEAD that verifies: run just release first"
+    ok "$tag is a signed tag on HEAD"
+    [[ "$(git log -1 --format=%s)" == "$release_subject" ]] || die "HEAD is not the release commit \"$release_subject\""
+    ok "HEAD is the release commit"
+    [[ -s "$notes_file" ]] || die "$notes_file is missing or empty: run just release first"
+    ok "release notes present"
+    if git ls-remote --exit-code --tags origin "$tag" >/dev/null 2>&1; then
+        die "$tag already exists on origin"
+    fi
+    ok "$tag is not on origin yet"
+    just lint >"$scratch/lint.log" 2>&1 || { tail -n 20 "$scratch/lint.log" >&2; die "just lint failed"; }
+    ok "just lint passes"
+    just test >"$scratch/test.log" 2>&1 || { tail -n 20 "$scratch/test.log" >&2; die "just test failed"; }
+    ok "just test passes"
+}
 
-signature="$(codesign -dvv "$app" 2>&1 || true)"
-[[ "$signature" == *"TeamIdentifier=$TEAM_ID"* ]] \
-    || die "$app is not signed by team $TEAM_ID"
-xcrun stapler validate "$app" >/dev/null 2>&1 \
-    || die "$app has no stapled ticket. Run: bin/notarize.sh"
-xcrun stapler validate "$dmg" >/dev/null 2>&1 \
-    || die "$dmg has no stapled ticket. Run: bin/package.sh"
-ok "app and image both signed, notarized, stapled"
+stage_build() {
+    scripts/build.sh --release
+    [[ -d "$app" ]] || die "$app is missing after the build"
+    app_is_from_head
+    ok "built from $(scripts/build-id --commit), which is HEAD"
+    rm -f "$verified_marker"
+}
 
-# Reason 1: the artifact must come from the commit being tagged.
-built_from="$(/usr/libexec/PlistBuddy -c "Print :YatuBuildCommit" \
-    "$app/Contents/Info.plist" 2>/dev/null || true)"
-head_commit="$(git rev-parse --short HEAD)"
-[[ "$built_from" == "$head_commit" ]] \
-    || die "the built app is from commit '$built_from' but HEAD is '$head_commit'.
-  A release artifact must be built from the commit it is tagged as. Rebuild:
-    bin/build.sh --release && bin/notarize.sh && bin/package.sh"
-ok "built from $head_commit, which is HEAD"
+stage_notarize() {
+    [[ -d "$app" ]] || die "$app is missing: run build first"
+    app_is_from_head
+    scripts/notarize.sh
+    scripts/package.sh
+    [[ -f "$dmg" && -f "$checksums" ]] || die "package.sh did not produce $dmg and $checksums"
+    ok "$dmg notarized and packaged, SHA-256 $(dmg_sha256)"
+    rm -f "$verified_marker"
+}
 
-[[ -s "$NOTES_FILE" ]] \
-    || die "$NOTES_FILE is missing or empty. Write the notes before releasing."
-# Non-empty was never enough: the template this script writes after each release
-# is itself non-empty, so an unwritten file would have been published verbatim as
-# the release body. The marker is an HTML comment, invisible once rendered, so it
-# cannot be mistaken for notes that someone meant to keep.
-# Spelled as an `if` rather than `grep ... && die`: the && form does not trip
-# set -e when grep finds nothing, but that is subtle enough to be worth not
-# relying on in the script that publishes releases.
-if grep -q "$NOTES_MARKER" "$NOTES_FILE"; then
-    die "$NOTES_FILE has not been written -- it still carries the $NOTES_MARKER marker.
-Write the notes for this release, or recover them from the commits since the last tag."
-fi
-notes_lines="$(wc -l < "$NOTES_FILE" | tr -d ' ')"
-notes_heading="$(head -1 "$NOTES_FILE")"
-# The first line becomes the tag message's subject and heads the release body,
-# so it has to be a heading before either is written from it.
-[[ "$notes_heading" == "# "* ]] \
-    || die "$NOTES_FILE must start with a '# ...' heading; it is the release title"
-if [[ "$notes_heading" == "# $version" ]]; then
-    ok "release notes present ($notes_lines lines), titled '$notes_heading'"
-else
-    ok "release notes present ($notes_lines lines); '$notes_heading' will be retitled '# $version'"
-fi
+stage_verify() {
+    [[ -d "$app" && -f "$dmg" ]] || die "$app or $dmg is missing: run build and notarize first"
+    app_is_from_head
+    local signature
+    signature="$(codesign -dvv "$app" 2>&1 || true)"
+    [[ "$signature" == *"TeamIdentifier=$TEAM_ID"* ]] || die "$app is not signed by team $TEAM_ID"
+    xcrun stapler validate "$app" >/dev/null 2>&1 || die "$app has no stapled ticket: run notarize"
+    xcrun stapler validate "$dmg" >/dev/null 2>&1 || die "$dmg has no stapled ticket: run notarize"
+    ok "app and image both signed, notarized, stapled"
+    grep -q "$(dmg_sha256)" "$checksums" || die "$checksums does not list this $dmg_name"
+    # A quarantined copy, as a browser or AirDrop would leave it.
+    local copy="$scratch/$dmg_name"
+    cp "$dmg" "$copy"
+    xattr -w com.apple.quarantine "0081;$(printf '%x' "$(date +%s)");yatu-release;" "$copy"
+    spctl --assess --type open --context context:primary-signature "$copy" >/dev/null 2>&1 \
+        || die "Gatekeeper rejects the quarantined $dmg_name"
+    ok "Gatekeeper accepts a quarantined copy"
+    mkdir -p "$(dirname "$verified_marker")"
+    dmg_sha256 >"$verified_marker"
+    ok "ready: $dmg (SHA-256 $(dmg_sha256))"
+}
 
-# MARK: - The tap
+require_verified() {
+    [[ -f "$dmg" && -f "$verified_marker" ]] || die "the image is not verified: run build, notarize and verify first"
+    [[ "$(cat "$verified_marker")" == "$(dmg_sha256)" ]] || die "$dmg changed since it was verified: run verify again"
+}
 
-step "Tap"
+# The notes file without its title (GitHub shows the release title).
+render_release_notes() {
+    sed '1{/^# /d;}' "$notes_file" | sed '/./,$!d' >"$scratch/release-notes.md"
+    printf '%s' "$scratch/release-notes.md"
+}
 
-[[ -d "$TAP_CLONE/.git" ]] || die "no tap clone at $TAP_CLONE"
-[[ -f "$TAP_CLONE/$CASK_FILE" ]] || die "no $CASK_FILE in $TAP_CLONE"
-[[ -z "$(git -C "$TAP_CLONE" status --porcelain)" ]] \
-    || die "the tap working copy at $TAP_CLONE is not clean"
-ok "tap clean at $TAP_CLONE"
+stage_push() {
+    require_go "push $RELEASE_BRANCH and $tag to origin"
+    tag_is_signed_on_head || die "$tag is not a signed tag on HEAD that verifies: run just release first"
+    [[ "$(git remote get-url origin)" == "$ORIGIN_URL" ]] || die "origin is not $ORIGIN_URL"
+    git push origin "$RELEASE_BRANCH"
+    git push origin "$tag"
+    ok "pushed $RELEASE_BRANCH and $tag"
+}
 
-if (( ! go )); then
-    printf '\n'
-    print_colored "$COLOR_BRIGHTYELLOW" "Dry run — everything checks out. Nothing was published."
-    print_colored "$COLOR_YELLOW" "To publish: $(basename "$0") --go"
-    exit 0
-fi
+stage_draft() {
+    require_go "create a DRAFT release $tag on $REPO with $dmg_name and SHA256SUMS (not public)"
+    require_verified
+    tag_is_signed_on_head || die "$tag is not a signed tag on HEAD that verifies"
+    local flags=()
+    [[ "${version%%.*}" == "0" ]] && flags=(--prerelease)
+    gh release create "$tag" "$dmg" "$checksums" --repo "$REPO" --draft --verify-tag \
+        --title "$APP_NAME $version" --notes-file "$(render_release_notes)" ${flags[@]+"${flags[@]}"}
+    ok "draft release $tag created"
+}
 
-# MARK: - Publish
+stage_publish() {
+    require_go "check the draft $tag's download against the recorded SHA-256, then make the release PUBLIC"
+    [[ "$(release_is_draft)" == "true" ]] || die "there is no draft release $tag (not created, or already published): run draft first"
+    ( cd "$scratch" && gh release download "$tag" --repo "$REPO" --pattern "$dmg_name" ) || die "could not download the draft's image"
+    [[ "$(shasum -a 256 "$scratch/$dmg_name" | awk '{print $1}')" == "$(dmg_sha256)" ]] \
+        || die "the draft's $dmg_name does not match the recorded SHA-256"
+    gh release edit "$tag" --repo "$REPO" --draft=false --verify-tag
+    ok "release $tag published: https://github.com/$REPO/releases/tag/$tag"
+}
 
-printf '\n'
-step "Release notes"
-retitle_notes
+# Reason 3: the hash must describe what people actually download. The cask is changed and committed in the
+# tap clone; pushing the tap is a separate, explicit step.
+stage_cask() {
+    require_go "update Casks/$CASK_NAME.rb in the tap clone given with --tap and commit it there (nothing is pushed)"
+    command -v brew >/dev/null || die "brew is required"
+    [[ -n "$tap_directory" && -f "$tap_directory/Casks/$CASK_NAME.rb" ]] \
+        || die "--tap must name the local clone of the tap (it has Casks/$CASK_NAME.rb)"
+    [[ -z "$(git -C "$tap_directory" status --porcelain)" ]] || die "the tap clone has uncommitted changes"
+    [[ "$(release_is_draft)" == "false" ]] || die "$tag is not published: the cask must point at a public download"
+    ( cd "$scratch" && gh release download "$tag" --repo "$REPO" --pattern "$dmg_name" ) || die "could not download the published image"
+    local published="$scratch/$dmg_name" sha
+    sha="$(shasum -a 256 "$published" | awk '{print $1}')"
+    [[ "$sha" == "$(dmg_sha256)" ]] || die "the published image does not match the local one"
+    spctl --assess --type open --context context:primary-signature "$published" >/dev/null 2>&1 \
+        || die "the PUBLISHED image is rejected by Gatekeeper; not updating the cask"
+    ok "$sha matches, and Gatekeeper accepts the download"
+    local cask="$tap_directory/Casks/$CASK_NAME.rb"
+    # shellcheck disable=SC2016  # the perl program is meant to be unexpanded
+    VERSION="$version" SHA="$sha" perl -0pi -e 's/^(\s*version )"[^"]*"/$1"$ENV{VERSION}"/m; s/^(\s*sha256 )"[^"]*"/$1"$ENV{SHA}"/m' "$cask"
+    if ! { grep -q "version \"$version\"" "$cask" && grep -q "sha256 \"$sha\"" "$cask"; }; then
+        git -C "$tap_directory" checkout -- "Casks/$CASK_NAME.rb"
+        die "the cask was not updated as expected; the tap clone is unchanged"
+    fi
+    # Audit a copy in a throwaway tap before anything is committed.
+    local temporary_tap="inquinity-local/yatu-test" local_tap audit_status=0
+    brew untap --force "$temporary_tap" >/dev/null 2>&1 || true
+    brew tap-new --no-git "$temporary_tap" >/dev/null
+    if brew help trust >/dev/null 2>&1; then brew trust --tap "$temporary_tap" >/dev/null; fi
+    local_tap="$(brew --repository "$temporary_tap")"
+    mkdir -p "$local_tap/Casks"
+    cp "$cask" "$local_tap/Casks/$CASK_NAME.rb"
+    brew audit --cask --strict --online "$temporary_tap/$CASK_NAME" || audit_status=$?
+    brew untap --force "$temporary_tap" >/dev/null 2>&1 || true
+    if brew help trust >/dev/null 2>&1; then brew untrust --tap "$temporary_tap" >/dev/null 2>&1 || true; fi
+    if (( audit_status != 0 )); then
+        git -C "$tap_directory" checkout -- "Casks/$CASK_NAME.rb"
+        die "brew audit failed; the tap clone is unchanged"
+    fi
+    ok "brew audit --cask --strict --online passes"
+    git -C "$tap_directory" add "Casks/$CASK_NAME.rb"
+    git -C "$tap_directory" commit -q -m "$CASK_NAME $version"
+    ok "committed $CASK_NAME $version in the tap clone (not pushed)"
+    print_colored "$COLOR_YELLOW" "Review it, then push the tap yourself (a separate approval): git -C '$tap_directory' push"
+}
 
-step "Tagging"
-git tag -s "$tag" -F "$NOTES_FILE" || die "could not create the tag"
-git tag -v "$tag" >/dev/null 2>&1 || die "$tag does not verify; refusing to push an unsigned tag"
-git push origin "$tag" || die "could not push $tag"
-ok "$tag pushed and signed"
+# Start the next revision as the new target. The build number stays; the next release changes it.
+stage_record() {
+    [[ "$(git log -1 --format=%s)" == "$release_subject" ]] || die "HEAD is not the release commit \"$release_subject\""
+    [[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "the working tree is not clean"
+    if [[ "$(scripts/ver)" == "$version" ]]; then
+        scripts/bump-version.sh revision
+    fi
+    git add Version.xcconfig
+    git diff --cached --quiet || git commit -q -m "chore: start $(scripts/ver)"
+    ok "started $(scripts/ver) in Version.xcconfig"
+}
 
-step "GitHub release"
-gh release create "$tag" "$dmg" "$OUTPUT_DIR/SHA256SUMS" \
-    --repo "$REPO" \
-    --title "$APP_NAME $version" \
-    --notes-file "$NOTES_FILE" \
-    --verify-tag \
-    || die "could not create the release"
-ok "https://github.com/$REPO/releases/tag/$tag"
-
-# Reason 3: the hash must describe what people actually download.
-step "Reading the sha256 back from the published asset"
-download_dir="$(mktemp -d "${TMPDIR:-/tmp}/yatu-release.XXXXXX")"
-trap 'rm -rf "$download_dir"' EXIT
-( cd "$download_dir" && gh release download "$tag" --repo "$REPO" \
-    --pattern "$APP_NAME-$version.dmg" ) || die "could not download the published asset"
-
-published="$download_dir/$APP_NAME-$version.dmg"
-sha="$(shasum -a 256 "$published" | awk '{print $1}')"
-local_sha="$(shasum -a 256 "$dmg" | awk '{print $1}')"
-[[ "$sha" == "$local_sha" ]] \
-    || die "the published asset does not match the local one:
-  published: $sha
-  local:     $local_sha"
-spctl --assess --type open --context context:primary-signature "$published" >/dev/null 2>&1 \
-    || die "the PUBLISHED image is rejected by Gatekeeper; not updating the cask"
-ok "$sha — matches, and Gatekeeper accepts the download"
-
-step "Cask"
-cask_path="$TAP_CLONE/$CASK_FILE"
-/usr/bin/sed -i '' -e "s/^  version \".*\"/  version \"$version\"/" \
-                   -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" "$cask_path" \
-    || die "could not update $cask_path"
-grep -q "version \"$version\"" "$cask_path" || die "the cask version did not update"
-grep -q "sha256 \"$sha\"" "$cask_path" || die "the cask sha256 did not update"
-
-# Audit before pushing: a broken cask reaching the tap is a broken install for
-# everyone who runs brew update.
-tap_installed="$(brew --repo inquinity/tap 2>/dev/null || true)"
-if [[ -n "$tap_installed" && -d "$tap_installed" ]]; then
-    cp "$cask_path" "$tap_installed/$CASK_FILE"
-    brew style --cask yatu >/dev/null 2>&1 || die "brew style rejects the cask"
-    brew audit --cask --online --strict yatu >/dev/null 2>&1 || die "brew audit rejects the cask"
-    ok "brew style and brew audit --online both pass"
-else
-    print_colored "$COLOR_YELLOW" "  tap not installed locally; skipping brew audit"
-fi
-
-git -C "$TAP_CLONE" add "$CASK_FILE"
-git -C "$TAP_CLONE" commit -q -m "yatu $version" || die "could not commit the cask"
-git -C "$TAP_CLONE" push origin HEAD || die "could not push the tap"
-ok "tap pushed"
-
-step "Archiving the notes"
-mkdir -p "$(dirname "$NOTES_FILE")"
-git mv "$NOTES_FILE" "docs/release-notes/$version.md" 2>/dev/null \
-    || mv "$NOTES_FILE" "docs/release-notes/$version.md"
-printf '%s\n' "# Unreleased" "" \
-    "<!-- $NOTES_MARKER: replace everything below the heading with the notes." \
-    "     bin/release.sh refuses to publish while this comment is here." \
-    "     Write notes as each change lands, not at release time -- see CLAUDE.md. -->" \
-    > "$NOTES_FILE"
-git add -A docs/release-notes
-git commit -q -m "docs: archive the $version release notes" || true
-git push origin "$RELEASE_BRANCH" || die "could not push the notes rotation"
-ok "notes archived as docs/release-notes/$version.md"
-
-printf '\n'
-print_colored "$COLOR_GREEN" "Released $APP_NAME $version."
-print_colored "$COLOR_YELLOW" "  https://github.com/$REPO/releases/tag/$tag
-  brew update && brew upgrade --cask yatu"
+print_colored "$COLOR_BRIGHTYELLOW" "$APP_NAME $version build $build_number: $stage"
+"stage_$stage"
