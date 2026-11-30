@@ -41,7 +41,7 @@ Read **[docs/ROADMAP.md](docs/ROADMAP.md)** for what is being built next,
 >   keep it that way. Anything that recreates commits (`filter-branch`, `commit-tree`, rebasing a
 >   branch) drops signatures unless told not to: pass `-S`, then check that
 >   `git log --format=%G?` shows only `G`. Tags are annotated and signed (`git tag -s`), and
->   `bin/release.sh` refuses to push one that fails `git tag -v`.
+>   `scripts/release.sh` refuses to push one that fails `git tag -v`.
 > - **The app catalog is ours.** `Sources/YatuKit/SupportedApps.swift` began as OpenInTerminal's and
 >   was taken over on 2026-09-25; edit it directly. Add an app when we want it, drop one that is dead
 >   or on life support, and prefer an identifier checked against the real application. Nothing
@@ -64,24 +64,24 @@ Read **[docs/ROADMAP.md](docs/ROADMAP.md)** for what is being built next,
 ## Build and check
 
 ```bash
-bin/build.sh                                # assemble Yatu.app into dist/
-swift test                                  # 106 tests
-bin/test-scripts.sh                         # shell tests (pluginkit is stubbed)
-bin/build.sh --release && bin/notarize.sh && bin/package.sh   # a shippable build
-bin/release.sh                              # check a release; --go publishes it
-bin/attack-matrix.sh --live                 # hostile input at an installed Yatu
-bin/which-yatu.sh                           # what is installed; is the extension enabled?
-just lint                                   # shellcheck every script
+just build                                  # assemble Yatu.app into dist/, stamped with the build id
+just test                                   # swift test (106 tests) and the shell tests (pluginkit is stubbed)
+just lint                                   # shellcheck every script; shared files current
+just release                                # prepare the release commit and signed tag (docs/RELEASING.md)
+just publish build                          # then notarize, verify; push, draft, publish, cask need --go
+scripts/attack-matrix.sh --live             # hostile input at an installed Yatu
+scripts/which-yatu.sh                       # what is installed; is the extension enabled?
 just --list                                 # every task
 ```
 
-`bin/build.sh` operates on the repo, not the caller's directory. It assembles and signs the
+`scripts/build.sh` operates on the repo, not the caller's directory. It assembles and signs the
 `.appex` before the app, then asserts that the extension is sandboxed and the app is not — a
 failure there is a refusal to ship, not a warning.
 
 There is no Xcode project. Release builds are signed with the Developer ID for team
-`45GJWJVQN2`, notarised and stapled; `bin/release.sh` refuses to publish an artifact that was not
-built from the commit being tagged.
+`45GJWJVQN2`, notarised and stapled; `scripts/release.sh` refuses to publish an artifact that was not
+built from the commit being tagged. Version, build number, notes and the release procedure follow
+`docs/RELEASING.md` (below); the tap is never pushed by a script.
 
 ## Release notes
 
@@ -89,6 +89,8 @@ built from the commit being tagged.
 updates `docs/release-notes/UNRELEASED.md` in the same commit.
 
 Notes reconstructed at release time are written from memory about work that has already shipped,
-which is how 1.0.0, 1.0.1 and 1.0.2 were all produced. `bin/release.sh` titles that file with the
-version and refuses to publish it empty — it cannot tell whether what is in it is true, or whether
-anything is missing from it.
+which is how 1.0.0, 1.0.1 and 1.0.2 were all produced. `just release` composes the file into
+`docs/release-notes/<version>.md` and refuses to start when it is empty — it cannot tell whether
+what is in it is true, or whether anything is missing from it.
+
+@docs/RELEASING.md
