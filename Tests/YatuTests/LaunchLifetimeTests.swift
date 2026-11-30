@@ -12,7 +12,7 @@
 //  then doesn't, then does". No unit test can reach that; a test that the
 //  structure permitting it is absent can.
 //
-//  The precedent is BrandTests, which parses bin/make-icon.swift for the same
+//  The precedent is BrandTests, which parses scripts/make-icon.swift for the same
 //  reason: the thing worth checking is not reachable from a running test.
 //
 

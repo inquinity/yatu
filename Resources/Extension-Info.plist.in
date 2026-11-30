@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Template for the Finder Sync extension. bin/build.sh substitutes each
+  Template for the Finder Sync extension. scripts/build.sh substitutes each
   placeholder. An app extension is an XPC bundle whose principal class the
   system instantiates; the class name must be what the Objective-C runtime
   sees, which is why the Swift class carries @objc(YatuFinderSync).

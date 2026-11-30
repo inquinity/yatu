@@ -22,7 +22,7 @@ public enum Role: String, CaseIterable, Sendable {
     /// The bundle identifier associated with this role.
     ///
     /// `.terminal` is the shipping app, and this literal is what
-    /// `bin/build.sh` stamps into its Info.plist — a mismatch between the two
+    /// `scripts/build.sh` stamps into its Info.plist — a mismatch between the two
     /// is a build error worth catching in tests. `.editor` no longer names a
     /// bundle that exists: it is kept as the role's stable identity, used in
     /// `--identity` output and in the preference domain, and it is the id the

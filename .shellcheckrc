@@ -1,0 +1,2 @@
+# The attack matrix and its test deliberately single-quote strings that contain $ and backticks.
+disable=SC2016

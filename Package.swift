@@ -3,7 +3,7 @@
 // Yatu — a Finder toolbar app that opens a terminal at the folder you are
 // looking at. See docs/DESIGN.md.
 //
-// There is no Xcode project: `bin/build.sh` turns these products into .app
+// There is no Xcode project: `scripts/build.sh` turns these products into .app
 // bundles. The three files Yatu compiles from OpenInTerminal are vendored in
 // Sources/YatuUpstream, each with a provenance header; see docs/UPSTREAM.md.
 
@@ -33,7 +33,7 @@ let package = Package(
         .executableTarget(name: "YatuTerminal", dependencies: ["YatuKit"]),
 
         // The Finder toolbar button. Built as an executable and assembled into
-        // an .appex by bin/build.sh; it reports Finder's context and stops.
+        // an .appex by scripts/build.sh; it reports Finder's context and stops.
         .executableTarget(name: "YatuFinderSync", dependencies: ["YatuKit"],
                           linkerSettings: [.linkedFramework("FinderSync")]),
 

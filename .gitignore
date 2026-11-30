@@ -124,7 +124,7 @@ iOSInjectionProject/
 # End of https://www.gitignore.io/api/macos,xcode,swift
 
 # SF Symbols templates exported from Apple's app. These are INPUTS to
-# bin/make-symbol.swift, not something we ship: they are Apple's artwork
+# scripts/make-symbol.swift, not something we ship: they are Apple's artwork
 # unmodified, and are not redistributed here. See docs/BUILDING.md for how to
 # export them again.
 symbol-templates/
@@ -138,3 +138,4 @@ dist/
 # committed: this repository is public. The rule lives here rather than in
 # .git/info/exclude so it survives a clone.
 security-review/
+build.noindex/

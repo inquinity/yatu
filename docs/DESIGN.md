@@ -14,7 +14,7 @@
 | Cask | `yatu` in `inquinity/homebrew-tap`; `openinterminal-lite-inquinity` stays there for older Macs and coexists (different bundle id and preferences domain) |
 | Team | `45GJWJVQN2` (Altman Software Design, LLC), Developer ID, notarized |
 | Minimum macOS | **13.0** (§8.2) |
-| Structure | A Swift package with no dependencies and no Xcode project; `bin/build.sh` assembles the bundle |
+| Structure | A Swift package with no dependencies and no Xcode project; `scripts/build.sh` assembles the bundle |
 | Toolbar button | A Finder Sync extension inside the app (§9) |
 | Editor role | In `YatuKit`, reached from the extension's menu; no separate app (§4.1) |
 | Versioning | Ours. Release notes say which OpenInTerminal-Lite version the code came from |
@@ -38,7 +38,7 @@ From a security review of upstream's shipped Lite app. All Low, all closed by de
 | L1 | Tampering with preferences turns the notarized app into an arbitrary-app launcher | Catalog allowlist; compiled-in argument templates |
 | L2 | Opened paths logged to a world-readable file | `os.Logger`, paths `.private`, no log file |
 | L3 | Force-casts in the Finder query crash on Recents, AirDrop, search | `FinderTarget`, no force-casts |
-| L4 | Unstripped binaries embed build paths | `strip -x` in `bin/build.sh` (SwiftPM embeds none to begin with) |
+| L4 | Unstripped binaries embed build paths | `strip -x` in `scripts/build.sh` (SwiftPM embeds none to begin with) |
 | L5 | Empty terminal name runs `open -a ""` | Validation and re-prompt |
 
 Preserved as regression tests: no injection across ~50 hostile launches; selected
@@ -68,7 +68,7 @@ Sources/YatuKit/              everything the app owns
 Sources/YatuUpstream/         two vendored ScriptingBridge files plus Model.swift (App/AppType, no behaviour)
 Tests/YatuTests/              rules, hand-off, catalog, menu, request handler, launch lifetime, brand
 Resources/                    Info plists, entitlements, icon, the toolbar symbol
-bin/  docs/  justfile         build, notarize, package, release, attack matrix; docs
+scripts/  docs/  justfile         build, notarize, package, release, attack matrix; docs
 ```
 
 Nothing in `Sources/YatuUpstream/` is edited to make Yatu work; new behaviour goes in `YatuKit`.
@@ -143,12 +143,12 @@ Milestones M0–M5 (scaffolding, identity, the app, the release pipeline, distri
 1.0.0 shipped 2026-09-24 and the sequence is in git and `release-notes/`. Kept here are the
 decisions that were reversed or dropped, and why.
 
-**M1 — Identity.** A flat `.icns` drawn by `bin/make-icon.swift`, never an Icon Composer bundle.
+**M1 — Identity.** A flat `.icns` drawn by `scripts/make-icon.swift`, never an Icon Composer bundle.
 Copyright reads "© 2026 Altman Software Design, LLC — portions © 2019 Jianing Wang (MIT)" and the
 MIT text ships in the bundle. The icon is a folder with a prompt caret in violet, chosen because
 every neighbouring toolbar app uses a terminal-window motif and a folder is the one shape none do.
 
-**M2 — Release gates for 1.0.0**, closed 2026-09-24: unit tests, `bin/attack-matrix.sh --live`
+**M2 — Release gates for 1.0.0**, closed 2026-09-24: unit tests, `scripts/attack-matrix.sh --live`
 against the installed build (no execution, nothing selected ran), the `yatu://` security review
 (no High or Critical; L1 and F1 closed) and the Gatekeeper assessment in `LAUNCH-SECURITY.md`.
 The attack matrix detects by **canary** — every hostile name embeds a command that writes a file,
@@ -159,13 +159,15 @@ preference on first launch and adopted the terminal choice. It worked, and was n
 saves one click, once, for about one person, against a permanent branch in the launch path, a file
 of untrusted-input handling and a foreign preference domain to read correctly forever.
 
-**M4 — Build and release.** `bin/build.sh --release` signs by *team*, refuses a dirty tree and then
+**M4 — Build and release.** `scripts/build.sh --release` signs by *team*, refuses a dirty tree and then
 asserts what it produced (strict verification, exact designated requirement, hardened runtime, no
-`get-task-allow`). `bin/notarize.sh` requires `Accepted`. `bin/release.sh` is dry by default,
-verifies the artifact was built from the commit being tagged, reads the sha256 back from the
-*downloaded* asset, audits the cask and verifies the signed tag. Version bumping stays a separate
-step (`bin/ver`). Test builds get a dotted number, `<build>.<n>`, counted per machine outside
-git (2026-09-26), so no two builds of the same release read alike; releases keep the plain one.
+`get-task-allow`). `scripts/notarize.sh` requires `Accepted`. `scripts/release.sh` runs one stage at a time
+(`docs/RELEASING.md`); the stages that leave this Mac need `--go`. It verifies the artifact was built from
+the commit being tagged, reads the sha256 back from the *downloaded* asset, audits the cask and verifies
+the signed tag. The version and build number live in `Version.xcconfig`. Test builds get a dotted number,
+`<build>.<n>`, counted per clone outside git (2026-09-26), so no two builds of the same release read
+alike; releases keep the plain one. Since 2026-11-30 the tag comes first (`just release`) and the artifact
+is built from it.
 
 **M5 — Distribution.** Caught while releasing: `gh release create` resolved the repository to
 upstream because an `upstream` remote survived the fork cut. It is removed from this clone.
@@ -258,7 +260,7 @@ why the menu cannot mark the current default.
   draws and highlights correctly and does nothing when clicked. That is the bug class the manual
   checklist exists for.
 - **M1b — icons.** The toolbar symbol is `yatu.folder.caret`, a custom SF Symbol derived from
-  Apple's exported `folder` template (`bin/make-symbol.swift`) and compiled by `actool`. Caret on the
+  Apple's exported `folder` template (`scripts/make-symbol.swift`) and compiled by `actool`. Caret on the
   folder face beat caret as a corner badge, which collapses to a blob under 24pt. It is Apple-derived
   artwork under Apple's licence. **Refined 2026-09-26:** the bar under the folder's tab is lengthened
   4 units at each end so it meets the walls, added as a separate bar and never by editing Apple's
@@ -271,13 +273,13 @@ why the menu cannot mark the current default.
   at every weight; the CoreGraphics stroker does not guarantee that for overlapping strokes, and
   `actool` then emits a symbol that will not load, silently, and the button falls back to Apple's
   plain `folder`. **Decided 2026-09-26:** the app icon is an Icon Composer `.icon` document
-  (`Resources/AppIcon.icon`, generated by `bin/make-icon.swift --composer=`), the format Apple
+  (`Resources/AppIcon.icon`, generated by `scripts/make-icon.swift --composer=`), the format Apple
   documents for macOS 26 and later. Nothing here needs art to vary by size, and the earlier
   observations (FINDER-TOOLBAR-ICONS.md §2.5b) show Dark, Clear and Tinted styles are honoured for
-  Icon Composer icons, which a flat `.icns` cannot offer. `bin/build.sh` compiles it with `actool`
+  Icon Composer icons, which a flat `.icns` cannot offer. `scripts/build.sh` compiles it with `actool`
   into `Assets.car` and a generated `AppIcon.icns` for earlier systems, and refuses to finish if
   either is missing.
-- **Build:** `bin/build.sh` assembles and signs the `.appex` before the app with its own
+- **Build:** `scripts/build.sh` assembles and signs the `.appex` before the app with its own
   entitlements, and asserts the extension is sandboxed and the app is not.
 - **Cask caveats:** enable the extension in System Settings, then add it via **View → Customize
   Toolbar**, not by ⌘-dragging; `zap` covers the extension's container and caches.
@@ -317,7 +319,7 @@ The bar is deliberately low: a wrong identifier only sends resolution to an expl
 The product compiled **three** upstream files — the catalog and two ScriptingBridge interfaces,
 unchanged since 2019 — yet the repository carried **289 unbuilt files**. They were vendored, each
 with a provenance header naming the upstream path and commit, and the tree, both Xcode projects and
-the root build scripts were deleted (293 files, ~20,300 lines). `bin/check-upstream.sh` was
+the root build scripts were deleted (293 files, ~20,300 lines). `scripts/check-upstream.sh` was
 rewritten to compare catalog entries (and retired 2026-09-25, §9.6). The MIT notice and credit are unchanged.
 
 ### 9.9 `set-default` over an unauthenticated channel — Low

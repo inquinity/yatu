@@ -1,29 +1,29 @@
 # Building Yatu
 
-There is no Xcode project. SwiftPM produces the executables and `bin/build.sh` assembles them into
+There is no Xcode project. SwiftPM produces the executables and `scripts/build.sh` assembles them into
 `.app` bundles.
 
 ## Requirements
 
 - macOS 13.0 or later to run; Xcode 27 or the matching command line tools to build
 - [`just`](https://github.com/casey/just) and [`shellcheck`](https://www.shellcheck.net) are
-  optional — every recipe also works by calling the `bin/` script directly
+  optional — every recipe also works by calling the `scripts/` script directly
 
 ## Build and test
 
 ```bash
-bin/build.sh                  # both bundles, release, universal  (just build)
-bin/build.sh terminal         # Yatu.app only
-bin/build.sh --native --debug # this Mac's architecture, debug configuration
-bin/build.sh --help           # every option
+scripts/build.sh                  # both bundles, release, universal  (just build)
+scripts/build.sh terminal         # Yatu.app only
+scripts/build.sh --native --debug # this Mac's architecture, debug configuration
+scripts/build.sh --help           # every option
 swift test                    # 92 tests                          (just test)
-bin/test-scripts.sh           # shell tests                       (just test-scripts)
-bin/attack-matrix.sh          # hostile input at an installed Yatu (just attack-matrix)
+scripts/test-scripts.sh           # shell tests                       (just test-scripts)
+scripts/attack-matrix.sh          # hostile input at an installed Yatu (just attack-matrix)
 just lint                     # shellcheck every script
 just --list                   # every task
 ```
 
-Output is `dist/Yatu.app`. `bin/build.sh` always operates on
+Output is `dist/Yatu.app`. `scripts/build.sh` always operates on
 the repository, not on the directory you call it from, and removes its output directory before
 building.
 
@@ -44,7 +44,7 @@ The Finder extension needs three things, and skipping any of them looks like a b
    Finder's **View → Customize Toolbar**.
 
 ```bash
-bin/which-yatu.sh             # is it installed? is the extension registered AND enabled?
+scripts/which-yatu.sh             # is it installed? is the extension registered AND enabled?
 ```
 
 That script is the first thing to run when the button does not appear. A registered-but-disabled
@@ -63,19 +63,19 @@ enabled again. That is expected.
 A built bundle identifies itself:
 
 ```bash
-/Applications/Yatu.app/Contents/MacOS/Yatu --version    # 1.0.2 build 1.7 (a test build)
+/Applications/Yatu.app/Contents/MacOS/Yatu --version    # 1.0.3 build 3.7 · 1a2b3c4 (a test build)
 /Applications/Yatu.app/Contents/MacOS/Yatu --identity   # bundle id, team, commit, build date
-bin/ver --help                                          # read or bump VERSION
+just version                                                # the version and build number from Version.xcconfig
 
-A release carries the plain build number from `VERSION`; every other build counts up from it, so
-`1.0.2 build 1.7` is the seventh test build made on this Mac since build 1. It sorts after the
-release it was built on and before the next one, and the counter (`.build/build-counter`) is not in git.
+A release carries the release build number from `Version.xcconfig`; every other build counts up from
+it, so `1.0.3 build 3.7` is the seventh test build made in this clone since build 3. It sorts after the
+release it was built on and before the next one, and the counter (in the git directory) is not tracked.
 ```
 
 ## Regenerating the toolbar symbol
 
 The toolbar button draws `yatu.folder.caret`, a custom SF Symbol committed at
-`Resources/YatuFinderSync.xcassets/`. `bin/build.sh` compiles it with `actool` into the extension's
+`Resources/YatuFinderSync.xcassets/`. `scripts/build.sh` compiles it with `actool` into the extension's
 own bundle — a sandboxed extension can only read its own — and that happens *before* the extension
 is signed, because signing is leaf-first and anything added afterwards invalidates the seal.
 
@@ -90,7 +90,7 @@ In SF Symbols: search `folder`, select the plain folder, **File → Export Templ
 exactly this, so the input sits beside the repo without being redistributed. Then:
 
 ```bash
-bin/make-symbol.swift symbol-templates/folder.svg \
+scripts/make-symbol.swift symbol-templates/folder.svg \
     Resources/YatuFinderSync.xcassets/yatu.folder.caret.symbolset/yatu.folder.caret.svg
 ```
 
@@ -104,7 +104,7 @@ Apple's licence rather than Yatu's — see [UPSTREAM.md](UPSTREAM.md).
 
 ## Signing and notarization
 
-`bin/build.sh` never signs with a real identity, and nothing in this repository produces a
+`scripts/build.sh` never signs with a real identity, and nothing in this repository produces a
 distributable build today — Developer ID signing and notarization arrive in M4 (see
 [DESIGN.md](DESIGN.md)).
 
@@ -124,7 +124,7 @@ build is fine for personal use and for working on the code.
 - The Finder extension (`Sources/YatuFinderSync/`) is sandboxed and executes nothing: it reports
   Finder's context and stops. Nothing slow belongs inside `menu(for:)` — that is the click handler,
   and work done there shows up as an empty or reflowing menu.
-- Before opening a pull request: `swift test`, `bin/test-scripts.sh` and `just lint` all clean.
+- Before opening a pull request: `swift test`, `scripts/test-scripts.sh` and `just lint` all clean.
 - **The extension is an executable target, so nothing can import it.** Anything in
   `Sources/YatuFinderSync/` worth testing belongs in `YatuKit` instead — that is why menu
   construction lives in `MenuBuilder` rather than in the extension. Two shipped bugs hid in the

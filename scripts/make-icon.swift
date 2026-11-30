@@ -16,7 +16,7 @@
 //  tile at 128pt and up — because the Finder toolbar drew the app icon, and a
 //  colour tile in a row of outline glyphs looked wrong. That reason died on
 //  2026-09-23, when the Finder Sync extension took over the toolbar button: it
-//  draws its own template symbol (bin/make-symbol.swift) and never asks for the
+//  draws its own template symbol (scripts/make-symbol.swift) and never asks for the
 //  app icon at all.
 //
 //  The split then had no case left to serve and was breaking every case that
@@ -33,7 +33,7 @@
 //  The shipped app icon is an Icon Composer document, Apple's documented format
 //  for macOS 26 and later: `--composer=Resources/AppIcon.icon` (`just icon`)
 //  writes a gradient fill and the mark as two transparent layers, and
-//  bin/build.sh compiles it with actool into Assets.car plus a generated
+//  scripts/build.sh compiles it with actool into Assets.car plus a generated
 //  AppIcon.icns for earlier systems. That lets the system restyle the icon —
 //  dark, clear, tinted — which a flat .icns cannot offer. See docs/DESIGN.md
 //  §9.3 and docs/FINDER-TOOLBAR-ICONS.md.
@@ -43,8 +43,8 @@
 //  this comment said Icon Composer "stopped rendering" on 26.6. That was
 //  wrong: the GH-283 fix removed duplicate icon sources, not the format.)
 //
-//  Usage: bin/make-icon.swift --composer=<dir.icon>
-//         bin/make-icon.swift [output.icns] [--glyph|--monochrome|--colour|--by-size]
+//  Usage: scripts/make-icon.swift --composer=<dir.icon>
+//         scripts/make-icon.swift [output.icns] [--glyph|--monochrome|--colour|--by-size]
 //
 
 import AppKit
