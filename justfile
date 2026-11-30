@@ -26,6 +26,10 @@ lint:
     shellcheck scripts/*.sh scripts/ver scripts/build-num scripts/build-id scripts/conventions-check
     scripts/conventions-check
 
+# Unused-code scan with outskirts (brew install tiny-earth-moon/tap/outskirts); new findings fail. See docs/dead-code-notes.md.
+dead-code:
+    scripts/outskirts.sh
+
 # Print "<version> build <build number>".
 version:
     @printf '%s build %s\n' "$(scripts/ver)" "$(scripts/build-num)"

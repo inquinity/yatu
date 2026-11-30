@@ -62,7 +62,7 @@ usage() {
     print_colored "$COLOR_YELLOW" "Usage: $(basename "$0") <stage> [--go] [--tap DIR] [-h|--help]
 
 Stages, in order: $STAGES
-  check     clean tree, signed tag on HEAD, release commit, notes, tests, lint, origin
+  check     clean tree, signed tag on HEAD, release commit, notes, tests, lint, dead code, origin
   build     scripts/build.sh --release from the tagged commit; the app must report HEAD
   notarize  scripts/notarize.sh, then scripts/package.sh (the DMG and SHA256SUMS)
   verify    app and image signed, notarized, stapled; Gatekeeper accepts a quarantined copy
@@ -175,6 +175,8 @@ stage_check() {
     ok "just lint passes"
     just test >"$scratch/test.log" 2>&1 || { tail -n 20 "$scratch/test.log" >&2; die "just test failed"; }
     ok "just test passes"
+    just dead-code >"$scratch/dead-code.log" 2>&1 || { tail -n 20 "$scratch/dead-code.log" >&2; die "just dead-code found new unused code"; }
+    ok "just dead-code finds nothing new"
 }
 
 stage_build() {

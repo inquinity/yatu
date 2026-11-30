@@ -67,6 +67,7 @@ Read **[docs/ROADMAP.md](docs/ROADMAP.md)** for what is being built next,
 just build                                  # assemble Yatu.app into dist/, stamped with the build id
 just test                                   # swift test (106 tests) and the shell tests (pluginkit is stubbed)
 just lint                                   # shellcheck every script; shared files current
+just dead-code                              # outskirts unused-code scan; new findings fail (baseline: docs/dead-code-baseline.txt)
 just release                                # prepare the release commit and signed tag (docs/RELEASING.md)
 just publish build                          # then notarize, verify; push, draft, publish, cask need --go
 scripts/attack-matrix.sh --live             # hostile input at an installed Yatu
