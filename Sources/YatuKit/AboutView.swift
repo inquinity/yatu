@@ -47,10 +47,7 @@ struct AboutView: View {
             Link(repositoryURL.absoluteString, destination: repositoryURL)
                 .font(.callout)
 
-            VStack(spacing: 2) {
-                Text("Version \(Version.short)")
-                Text("Build \(Version.build)")
-            }
+            Text("Version \(Version.display)")
             .font(.callout)
             .foregroundStyle(.secondary)
 

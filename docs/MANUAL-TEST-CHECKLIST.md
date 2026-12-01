@@ -14,7 +14,7 @@ Automated cover, so you know what this is *not* repeating:
 
 ```bash
 swift test              # 106 tests: rules 1-6, the URL contract, the menu model, hostile input
-bin/test-scripts.sh     # 13 checks: which-yatu.sh reading pluginkit, release-note titling, bin/ver
+scripts/test-scripts.sh     # which-yatu.sh reading pluginkit
 just lint               # shellcheck
 ```
 
@@ -22,10 +22,10 @@ just lint               # shellcheck
 
 ## 0. Before you start
 
-- [ ] `bin/which-yatu.sh` — note what is installed and whether the extension is enabled.
+- [ ] `scripts/which-yatu.sh` — note what is installed and whether the extension is enabled.
 - [ ] Back up your own preference so the test does not cost you your setting:
       `defaults read com.altmansoftwaredesign.yatu > ~/yatu-prefs-backup.txt`
-- [ ] `bin/attack-matrix.sh --keep` creates the awkward-names corpus — a space, a quote, a command
+- [ ] `scripts/attack-matrix.sh --keep` creates the awkward-names corpus — a space, a quote, a command
       substitution, a newline, a leading dash, a symlink to a file, a `.command`, a canary `.app` —
       and leaves it in place for the clicking you do by hand below.
 
@@ -35,7 +35,7 @@ just lint               # shellcheck
       **EXPECT** `codesign --verify --strict --deep /Applications/Yatu.app` passes.
       **FAIL IF** it reports a sealed resource missing or modified — something was added after signing.
 - [ ] Register: `pluginkit -a /Applications/Yatu.app/Contents/PlugIns/YatuFinderSync.appex`
-      **EXPECT** `bin/which-yatu.sh` reports the extension as registered.
+      **EXPECT** `scripts/which-yatu.sh` reports the extension as registered.
       **FAIL IF** it reports "registered but NOT enabled" when System Settings does not list it —
       that is the script lying, and it is the one thing users are told to trust.
 - [ ] **System Settings → General → Login Items & Extensions**
@@ -169,7 +169,7 @@ actually running.
       **EXPECT** nothing happens. **FAIL IF** anything launches.
 - [ ] `open "yatu://execute?role=terminal&container=/tmp"`
       **EXPECT** nothing happens. **FAIL IF** anything launches.
-- [ ] `bin/attack-matrix.sh --live`
+- [ ] `scripts/attack-matrix.sh --live`
       **EXPECT** "All checks passed" — no canary fired, no log file written by the run, no path in
       the unified log. It opens a terminal window per case; that is expected.
       **FAIL IF** any canary exists: something interpreted a filename or ran a selected file.

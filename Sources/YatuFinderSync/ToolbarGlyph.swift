@@ -5,11 +5,11 @@
 //  The template image the system tints, like Finder's own symbols.
 //
 //  `yatu.folder.caret` is a custom SF Symbol — a folder with a prompt caret
-//  inside it — compiled into this extension's own bundle by bin/build.sh. It
+//  inside it — compiled into this extension's own bundle by scripts/build.sh. It
 //  derives from Apple's exported `folder` template, so it carries the system's
 //  metrics: correct optical size beside Finder's View and Arrange controls,
 //  correct stroke weight at every symbol weight, and tinting that follows the
-//  toolbar. See bin/make-symbol.swift, and README.md for the licence carve-out.
+//  toolbar. See scripts/make-symbol.swift, and README.md for the licence carve-out.
 //
 //  This replaced a hand-drawn glyph, which had to guess all three and got them
 //  wrong — small in its box yet heavy in stroke — and then a stock

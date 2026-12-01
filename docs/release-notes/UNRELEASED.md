@@ -33,3 +33,8 @@ are unchanged.
 Yatu's icon is now an Icon Composer icon, so in the Dock, Get Info and Spotlight
 it follows System Settings → Appearance → Icon & widget style (Default, Dark,
 Clear, Tinted) like other apps. It looks the same in the default style.
+
+## The About box shows the version and build on one line
+
+"Version 1.0.3 build 4" in place of two lines. A test build adds the commit it
+was built from, so it cannot be mistaken for a release.

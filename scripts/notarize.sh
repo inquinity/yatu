@@ -20,7 +20,7 @@
 # skips a step here is one that warns on every user's Mac:
 #
 #   * the app must already be signed with the Developer ID for this team,
-#     with the hardened runtime on — bin/build.sh --release does that
+#     with the hardened runtime on — scripts/build.sh --release does that
 #   * the submission must come back Accepted, not "Accepted with warnings"
 #     inferred from a zero exit code
 #   * stapling must succeed, and the stapled app must pass `spctl -a -t exec`,
@@ -64,7 +64,7 @@ usage() {
 Notarize and staple $OUTPUT_DIR/$APP_NAME.app, then verify that Gatekeeper
 would let it run.
 
-Build it first:  bin/build.sh --release
+Build it first:  scripts/build.sh --release
 
 This UPLOADS the app to Apple's notary service and records a submission
 against the developer account.
@@ -99,7 +99,7 @@ log_file="$OUTPUT_DIR/$APP_NAME-notarization.json"
 
 # MARK: - Refuse to upload something that cannot pass
 
-[[ -d "$app" ]] || die "$app does not exist; run bin/build.sh --release first"
+[[ -d "$app" ]] || die "$app does not exist; run scripts/build.sh --release first"
 command -v xcrun >/dev/null || die "xcrun not found; install Xcode"
 
 print_colored "$COLOR_CYAN" "Checking the signature before uploading"
@@ -110,7 +110,7 @@ signature="$(codesign -dv "$app" 2>&1)"
 # would refuse to notarize a correctly signed app.
 [[ "$signature" == *"TeamIdentifier=$TEAM_ID"* ]] \
     || die "$app is not signed by team $TEAM_ID — this is an ad-hoc build.
-  Run: bin/build.sh --release"
+  Run: scripts/build.sh --release"
 [[ "$signature" == *"runtime"* ]] \
     || die "$app does not have the hardened runtime; notarization would reject it"
 codesign --verify --strict --deep "$app" || die "$app fails strict deep verification"

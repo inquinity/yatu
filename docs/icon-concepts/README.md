@@ -7,7 +7,7 @@
 > aperture with a folder. See plan §8.6 for the reasoning and the size split.
 >
 > This directory is the record of the round that chose concept 7. `make-concepts.swift` is frozen
-> at that state on purpose — the shipping icon is drawn by `bin/make-icon.swift`, and this board is
+> at that state on purpose — the shipping icon is drawn by `scripts/make-icon.swift`, and this board is
 > not expected to track it. Concept 1 (Folder Prompt) is the nearest relative of what shipped.
 
 The round, as it stood. Decision belongs to plan §8.6.

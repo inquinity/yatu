@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Template. bin/build.sh substitutes each placeholder and writes the result to
+  Template. scripts/build.sh substitutes each placeholder and writes the result to
   Contents/Info.plist. Upstream's plist used Xcode build-setting substitutions
   ($(PRODUCT_BUNDLE_IDENTIFIER) and friends); a SwiftPM build has no build
   settings, so each value is a literal we own and can test.
@@ -55,9 +55,12 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Stamped by bin/build.sh so a bundle can always be traced to a commit. -->
+	<!-- Stamped by scripts/build.sh so a bundle can always be traced to a commit. -->
 	<key>YatuBuildCommit</key>
 	<string>@BUILD_COMMIT@</string>
+	<!-- "release" for the build the release procedure makes from the tagged commit, "dev" for any other. -->
+	<key>YatuBuildKind</key>
+	<string>@BUILD_KIND@</string>
 	<key>YatuBuildDate</key>
 	<string>@BUILD_DATE@</string>
 	<key>YatuUpstreamVersion</key>

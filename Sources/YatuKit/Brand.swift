@@ -6,12 +6,12 @@
 //
 //  ## Why these numbers appear twice
 //
-//  The icon's palette lives in `bin/make-icon.swift`, which is a standalone
+//  The icon's palette lives in `scripts/make-icon.swift`, which is a standalone
 //  script rather than part of this package — it cannot import YatuKit, and
 //  YatuKit cannot import it. So the value is written down in both places, which
 //  is exactly the kind of duplication that drifts silently.
 //
-//  `BrandTests` closes that: it parses the palette out of bin/make-icon.swift
+//  `BrandTests` closes that: it parses the palette out of scripts/make-icon.swift
 //  and fails if these stop agreeing. The duplication stays, the drift does not.
 //
 

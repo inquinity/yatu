@@ -54,7 +54,7 @@ Nothing is scheduled.
 | 1.0.2 (2026-09-25) | One app delegate and run loop, so windows and clicks stop misfiring; Settings lists only installed apps; an About window |
 
 Release notes: [release-notes/](release-notes/). Checks before a release: `swift test` (106),
-`bin/test-scripts.sh` (13), `bin/attack-matrix.sh --live`, and
+`scripts/test-scripts.sh` (13), `scripts/attack-matrix.sh --live`, and
 [MANUAL-TEST-CHECKLIST.md](MANUAL-TEST-CHECKLIST.md), last run in full against 1.0.2 on 2026-09-25.
 
 ## Dropped, on purpose

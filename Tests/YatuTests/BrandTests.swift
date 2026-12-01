@@ -3,7 +3,7 @@
 //  YatuTests
 //
 //  The brand violet is written down twice: in Brand.swift, and in the icon's
-//  palette in bin/make-icon.swift. That script is standalone — it cannot import
+//  palette in scripts/make-icon.swift. That script is standalone — it cannot import
 //  YatuKit and YatuKit cannot import it — so the duplication is unavoidable.
 //
 //  What is avoidable is the drift. This parses the palette out of the script
@@ -17,7 +17,7 @@ import XCTest
 
 final class BrandTests: XCTestCase {
 
-    /// bin/make-icon.swift, found relative to this file rather than to the
+    /// scripts/make-icon.swift, found relative to this file rather than to the
     /// working directory, so the test does not care where it is run from.
     private var iconScript: String {
         get throws {
@@ -25,7 +25,7 @@ final class BrandTests: XCTestCase {
                 .deletingLastPathComponent()               // Tests/YatuTests
                 .deletingLastPathComponent()               // Tests
                 .deletingLastPathComponent()               // repo root
-            return try String(contentsOf: root.appendingPathComponent("bin/make-icon.swift"),
+            return try String(contentsOf: root.appendingPathComponent("scripts/make-icon.swift"),
                               encoding: .utf8)
         }
     }
@@ -39,7 +39,7 @@ final class BrandTests: XCTestCase {
               let topRange = source.range(of: "backgroundTop: rgb(", range: range.upperBound..<source.endIndex),
               let close = source.range(of: ")", range: topRange.upperBound..<source.endIndex)
         else {
-            return XCTFail("could not find colourPalette's backgroundTop in bin/make-icon.swift")
+            return XCTFail("could not find colourPalette's backgroundTop in scripts/make-icon.swift")
         }
 
         let numbers = source[topRange.upperBound..<close.lowerBound]

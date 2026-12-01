@@ -6,7 +6,7 @@
 #
 # A bundle is identified as:
 #   release   - Developer ID signed by Altman Software Design (team 45GJWJVQN2)
-#   local     - built by bin/build.sh (ad-hoc signed, carries YatuBuildCommit)
+#   local     - built by scripts/build.sh (ad-hoc signed, carries YatuBuildCommit)
 #   unknown   - anything else
 #
 # The full colour palette is declared in every script by convention, so the set
@@ -100,7 +100,7 @@ print_bundle_source() {  # $1 = bundle path
     elif [[ -n "$(read_plist_key "$bundle_path" YatuBuildCommit)" ]]; then
         print_colored "$COLOR_BRIGHTYELLOW" "  source:   local build ($(read_plist_key "$bundle_path" YatuBuildCommit), built $(read_plist_key "$bundle_path" YatuBuildDate))"
     else
-        print_colored "$COLOR_RED" "  source:   unknown (neither Developer ID signed nor stamped by bin/build.sh)"
+        print_colored "$COLOR_RED" "  source:   unknown (neither Developer ID signed nor stamped by scripts/build.sh)"
     fi
 }
 

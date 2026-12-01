@@ -2,7 +2,7 @@
 #
 # Package a signed, notarized Yatu.app into a distributable DMG.
 #
-# Run after bin/build.sh --release and bin/notarize.sh. The app inside carries
+# Run after scripts/build.sh --release and scripts/notarize.sh. The app inside carries
 # its own stapled ticket, so it opens even if the DMG is copied somewhere the
 # ticket cannot be fetched; the DMG is notarized and stapled as well, because
 # that is the file people actually download.
@@ -54,8 +54,8 @@ usage() {
 Package $OUTPUT_DIR/$APP_NAME.app into a DMG and write SHA256SUMS.
 
 Run first:
-  bin/build.sh --release
-  bin/notarize.sh
+  scripts/build.sh --release
+  scripts/notarize.sh
 
 Options:
       --skip-notarization   Build the DMG but do not notarize or staple it.
@@ -84,21 +84,21 @@ done
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 app="$OUTPUT_DIR/$APP_NAME.app"
-version="$(bin/ver short)"
+version="$(scripts/ver)"
 dmg="$OUTPUT_DIR/$APP_NAME-$version.dmg"
 checksums="$OUTPUT_DIR/SHA256SUMS"
 
 # MARK: - Refuse to package something undistributable
 
-[[ -d "$app" ]] || die "$app does not exist; run bin/build.sh --release first"
+[[ -d "$app" ]] || die "$app does not exist; run scripts/build.sh --release first"
 command -v hdiutil >/dev/null || die "hdiutil not found"
 
 print_colored "$COLOR_CYAN" "Checking the app"
 signature="$(codesign -dvv "$app" 2>&1 || true)"
 [[ "$signature" == *"TeamIdentifier=$TEAM_ID"* ]] \
-    || die "$app is not signed by team $TEAM_ID. Run: bin/build.sh --release"
+    || die "$app is not signed by team $TEAM_ID. Run: scripts/build.sh --release"
 xcrun stapler validate "$app" >/dev/null 2>&1 \
-    || die "$app has no stapled notarization ticket. Run: bin/notarize.sh"
+    || die "$app has no stapled notarization ticket. Run: scripts/notarize.sh"
 print_colored "$COLOR_GREEN" "  signed by $TEAM_ID, notarized, ticket stapled"
 
 # MARK: - Build the image

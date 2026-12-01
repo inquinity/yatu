@@ -87,7 +87,7 @@ Observed. Finder records toolbar items in `com.apple.finder` →
 | OpenInTerminal-Lite | `~/dev/oss/openinterminal/export/OpenInTerminal-Lite.app` |
 | Yatu | `/Applications/Yatu.app` |
 
-Consequence: replacing a bundle by delete-and-recreate (what `bin/build.sh` does to `.build/app`)
+Consequence: replacing a bundle by delete-and-recreate (what `scripts/build.sh` does to `.build/app`)
 leaves the toolbar pointing at a file ID that no longer exists. Replacing in place keeps it.
 
 ### 2.2 Toolbar customisation is Finder's, not the app's
@@ -263,7 +263,7 @@ so an icon cannot rely on colour to be recognisable there. Silhouette survives b
 
 ## 3. The Yatu icon, as built on 2026-09-21
 
-`bin/make-icon.swift` writes an `.icns` only, with different artwork by size: a grey template-style
+`scripts/make-icon.swift` writes an `.icns` only, with different artwork by size: a grey template-style
 folder glyph at 16 and 32 pt, a violet folder tile at 128 pt and up. That split is only possible
 with `.icns`; it is not Icon Composer and does not follow Apple's documented implementation (1.2,
 1.3). Its toolbar appearance is therefore the plate treatment in 2.4.
@@ -383,7 +383,7 @@ must match what the Objective-C runtime sees, so it needs `@objc(Name)` or a mod
 
 ### 6.4 What it would cost Yatu
 
-- **A second bundle**, assembled, signed and notarised as nested code by `bin/build.sh`.
+- **A second bundle**, assembled, signed and notarised as nested code by `scripts/build.sh`.
 - **An extra install step:** the user must enable the extension in System Settings. A dragged-in
   app needs no such step.
 - **A new hand-off surface.** A custom URL scheme is public — any application or web page can
