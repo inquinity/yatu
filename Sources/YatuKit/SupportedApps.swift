@@ -70,18 +70,6 @@ public enum SupportedApps: String, CaseIterable {
         return self.rawValue
     }
     
-    public var shortName: String {
-        switch self {
-        case .vscode: return "VSCode"
-        case .sublime: return "Sublime"
-        case .vscodeInsiders: return "VSCodeInsiders"
-        case .intelliJIDEA: return "IntelliJ_IDEA"
-        case .androidstudio: return "Android_Studio"
-        default:
-            return self.rawValue
-        }
-    }
-    
     public var type: AppType {
         switch self {
         case .terminal, .iTerm, .alacritty, .kitty, .wezterm, .tabby, .warp, .cmux, .githubDesktop, .fork, .ghostty, .gitKraken, .kaku:
@@ -98,14 +86,6 @@ public enum SupportedApps: String, CaseIterable {
         }
     }
 
-    public static func isSupported(_ app: App) -> Bool {
-        return from(name: app.name) != nil
-    }
-
-    public static func `is`(_ app: App, is supported: SupportedApps) -> Bool {
-        return app.name.caseInsensitiveCompare(supported.name) == .orderedSame
-    }
-    
     public static var terminals: [SupportedApps] {
         return SupportedApps.allCases.filter {
             $0.type == .terminal
@@ -159,11 +139,5 @@ public enum SupportedApps: String, CaseIterable {
         case .zed: return "dev.zed.Zed"
         case .emacs: return "org.gnu.Emacs"
         }
-    }
-    
-    public var app: App {
-        var app = App(name: self.name, type: self.type)
-        app.bundleId = self.bundleId
-        return app
     }
 }

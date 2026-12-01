@@ -22,7 +22,6 @@
 import AppKit
 import FinderSync
 import YatuKit
-import YatuUpstream
 
 @objc(YatuFinderSync)
 final class YatuFinderSync: FIFinderSync {
@@ -84,8 +83,7 @@ final class YatuFinderSync: FIFinderSync {
     private func optionMenu(selection: [URL], container: URL?) -> NSMenu {
         let installed = InstalledApps.shared.current()
         let built = MenuBuilder.build(
-            items: MenuModel.items(for: role,
-                                   installedTerminals: installed.terminals,
+            items: MenuModel.items(installedTerminals: installed.terminals,
                                    installedEditors: installed.editors),
             action: #selector(chose(_:)),
             image: { InstalledApps.shared.icon(for: $0) })

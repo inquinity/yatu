@@ -18,7 +18,7 @@
 import AppKit
 import SwiftUI
 
-public enum Brand {
+enum Brand {
 
     /// The top of the app icon's violet gradient, which is the value the eye
     /// reads as "Yatu". The bottom of that gradient, rgb(74, 38, 118), is too
@@ -34,7 +34,4 @@ public enum Brand {
     static let violetResolved = NSColor(name: "YatuViolet") { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? violetDark : violetLight
     }
-
-    /// The accent, for SwiftUI.
-    public static let violet = Color(nsColor: violetResolved)
 }

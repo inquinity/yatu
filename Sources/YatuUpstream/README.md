@@ -7,7 +7,7 @@ Wang, MIT licensed, vendored **verbatim** (the two ScriptingBridge interfaces) â
 |---|---|
 | `Finder.swift` | upstream's ScriptingBridge interface, commit `eaa3bd5` (2019-04-17) |
 | `Terminal.swift` | upstream's ScriptingBridge interface, commit `eaa3bd5` (2019-04-17) |
-| `Model.swift` | ours; the dependency-free `App`/`AppType` declarations lifted from upstream's `App.swift`, with provenance in its header |
+| `Model.swift` | ours; the dependency-free `AppType` declaration lifted from upstream's `App.swift`, with provenance in its header |
 
 Each vendored file carries a provenance header naming the upstream path and
 commit it was taken at. Yatu was a fork of that repository until 2026-09-23 and

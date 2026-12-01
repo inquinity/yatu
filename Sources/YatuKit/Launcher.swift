@@ -14,11 +14,9 @@ import YatuUpstream
 import ScriptingBridge
 #endif
 
-public enum LaunchError: Error, Equatable {
+enum LaunchError: Error, Equatable {
     /// The catalog entry has no bundle id and no application on disk (rule 2).
     case applicationNotInstalled(String)
-    /// The system refused to launch it.
-    case launchFailed(String)
     /// Terminal.app did not answer over ScriptingBridge (rule 7).
     case scriptingBridgeUnavailable
 }

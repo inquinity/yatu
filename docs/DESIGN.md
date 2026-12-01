@@ -65,14 +65,14 @@ Sources/YatuKit/              everything the app owns
   MenuModel.swift  MenuBuilder.swift        the extension's menu, testable without Finder
   SettingsWindow/View.swift  AboutWindow/View.swift  the two windows
   Brand.swift  Version.swift  Log.swift
-Sources/YatuUpstream/         two vendored ScriptingBridge files plus Model.swift (App/AppType, no behaviour)
+Sources/YatuUpstream/         two vendored ScriptingBridge files plus Model.swift (AppType, no behaviour)
 Tests/YatuTests/              rules, hand-off, catalog, menu, request handler, launch lifetime, brand
 Resources/                    Info plists, entitlements, icon, the toolbar symbol
 scripts/  docs/  justfile         build, notarize, package, release, attack matrix; docs
 ```
 
 Nothing in `Sources/YatuUpstream/` is edited to make Yatu work; new behaviour goes in `YatuKit`.
-Of upstream's `App.swift` only the dependency-free `App`/`AppType` declarations could be lifted,
+Of upstream's `App.swift` only the dependency-free `AppType` declaration could be lifted,
 because its `Openable` extension reaches the whole framework, including the three components Yatu
 replaces (L1–L3).
 

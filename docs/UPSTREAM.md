@@ -31,7 +31,7 @@ Vendored, in [`Sources/YatuUpstream/`](../Sources/YatuUpstream/):
 |---|---|---|
 | `Finder.swift` | `OpenInTerminalCore/ScriptingBridge/Finder.swift` | `eaa3bd5` (2019-04-17) |
 | `Terminal.swift` | `OpenInTerminalCore/ScriptingBridge/Terminal.swift` | `eaa3bd5` (2019-04-17) |
-| `Model.swift` | ours — the dependency-free `App`/`AppType` declarations lifted from upstream's `App.swift` | — |
+| `Model.swift` | ours — the dependency-free `AppType` declaration lifted from upstream's `App.swift` | — |
 
 Originated upstream, now ours: `Sources/YatuKit/SupportedApps.swift`, the catalog of terminals and
 editors, from `OpenInTerminalCore/SupportedApps.swift` at `81a6775` (2026-07-13). Its header says so.

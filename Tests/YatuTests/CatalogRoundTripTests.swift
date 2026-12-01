@@ -87,8 +87,7 @@ final class CatalogRoundTripTests: XCTestCase {
             .map { ($0, URL(fileURLWithPath: "/Applications/\($0.name).app")) }
 
         for role in Role.allCases {
-            let items = MenuModel.items(for: role,
-                                        installedTerminals: terminals,
+            let items = MenuModel.items(installedTerminals: terminals,
                                         installedEditors: editors)
             for item in items {
                 switch item.kind {

@@ -18,18 +18,18 @@ import ScriptingBridge
 #endif
 
 /// The Finder query, behind a protocol so tests can supply an answer.
-public protocol FinderQuerying {
+protocol FinderQuerying {
     /// URLs of the items selected in the frontmost Finder window.
     func selectedItems() -> [URL]
     /// The folder the frontmost Finder window is showing, if any.
     func frontWindowTarget() -> URL?
 }
 
-public enum FinderTarget {
+enum FinderTarget {
 
     /// Rule 4: no Finder window, or a view with no filesystem target, means the
     /// Desktop — built with `URL(fileURLWithPath:)`, never parsed from a string.
-    public static var desktop: URL {
+    static var desktop: URL {
         URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Desktop")
     }
 
@@ -40,7 +40,7 @@ public enum FinderTarget {
     /// filesystem is concerned, and is treated as a file anyway: a terminal
     /// opened inside an application bundle is never what was meant, and handing
     /// one onward is how an "open here" becomes an "execute this".
-    public static func directory(for url: URL,
+    static func directory(for url: URL,
                                  fileManager: FileManager = .default) -> URL? {
         let resolved = URL(fileURLWithPath: url.path).resolvingSymlinksInPath()
 
@@ -69,7 +69,7 @@ public enum FinderTarget {
     ///
     /// `.app` bundles are still dropped: they are directories, an editor has
     /// nothing useful to do with one, and it is the shape we do not want.
-    public static func editableItems(from urls: [URL],
+    static func editableItems(from urls: [URL],
                                      fileManager: FileManager = .default) -> [URL] {
         urls.compactMap { url in
             let resolved = URL(fileURLWithPath: url.path).resolvingSymlinksInPath()
@@ -89,7 +89,7 @@ public enum FinderTarget {
     }
 
     /// What this role should be given, or the Desktop if Finder offers nothing.
-    public static func resolve(for role: Role,
+    static func resolve(for role: Role,
                                using query: FinderQuerying,
                                fileManager: FileManager = .default) -> [URL] {
         let selection = query.selectedItems()
@@ -133,11 +133,11 @@ public enum FinderTarget {
 /// selection to `Array<AnyObject>` and each element to `FinderItem`. Recents,
 /// AirDrop and search results do not answer with what that expects, and the app
 /// crashed rather than falling back (finding L3).
-public struct FinderScriptingQuery: FinderQuerying {
+struct FinderScriptingQuery: FinderQuerying {
 
     private static let finderBundleIdentifier = "com.apple.finder"
 
-    public init() {}
+    init() {}
 
     #if canImport(ScriptingBridge)
     private var finder: FinderApplication? {
@@ -148,7 +148,7 @@ public struct FinderScriptingQuery: FinderQuerying {
         return application as FinderApplication
     }
 
-    public func selectedItems() -> [URL] {
+    func selectedItems() -> [URL] {
         guard let finder, let selection = finder.selection, let contents = selection.get() else {
             return []
         }
@@ -161,7 +161,7 @@ public struct FinderScriptingQuery: FinderQuerying {
         return objects.compactMap(Self.url(of:))
     }
 
-    public func frontWindowTarget() -> URL? {
+    func frontWindowTarget() -> URL? {
         guard let finder, let windows = finder.FinderWindows?() else { return nil }
         guard let first = windows.firstObject as? SBObject,
               let window = first as FinderFinderWindow?,
@@ -183,7 +183,7 @@ public struct FinderScriptingQuery: FinderQuerying {
         return url
     }
     #else
-    public func selectedItems() -> [URL] { [] }
-    public func frontWindowTarget() -> URL? { nil }
+    func selectedItems() -> [URL] { [] }
+    func frontWindowTarget() -> URL? { nil }
     #endif
 }

@@ -13,11 +13,10 @@
 //
 
 import Foundation
-import YatuUpstream
 
-public enum RequestHandler {
+enum RequestHandler {
 
-    public enum Outcome: Equatable {
+    enum Outcome: Equatable {
         case launched(SupportedApps, [URL])
         case defaultChanged(Role, SupportedApps)
         case showSettings(Role)
@@ -37,7 +36,7 @@ public enum RequestHandler {
     }
 
     @discardableResult
-    public static func handle(_ request: HandOff.Request,
+    static func handle(_ request: HandOff.Request,
                               settings: Settings = Settings(),
                               launch: (SupportedApps, [URL]) throws -> Void = Launcher.launch,
                               askFinder: () -> FinderQuerying = { FinderScriptingQuery() })
