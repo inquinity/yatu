@@ -44,7 +44,7 @@ public enum MenuBuilder {
     /// Build the option-click menu.
     ///
     /// - Parameters:
-    ///   - items: what to show, from `MenuModel.items(for:…)`.
+    ///   - items: what to show, from `MenuModel.items(installedTerminals:installedEditors:)`.
     ///   - action: the selector to send. The item's target stays nil on purpose.
     ///   - image: an icon for an application URL, if one can be had cheaply.
     public static func build(items: [MenuModel.Item],

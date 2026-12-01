@@ -12,7 +12,6 @@
 
 import AppKit
 import SwiftUI
-import YatuUpstream
 
 /// One row: a catalog entry, and where it turned out to be (if anywhere).
 struct CatalogRow: Identifiable {

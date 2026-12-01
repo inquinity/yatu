@@ -249,8 +249,7 @@ final class MenuModelTests: XCTestCase {
     ]
 
     func testTheMenuNamesWhatItDoes() {
-        let items = MenuModel.items(for: .terminal,
-                                    installedTerminals: terminals, installedEditors: editors)
+        let items = MenuModel.items(installedTerminals: terminals, installedEditors: editors)
         // The wording has to carry what a checkmark would: the extension cannot
         // read the current default, so "Set default…" is the only signal that
         // these items set rather than open.
@@ -263,8 +262,7 @@ final class MenuModelTests: XCTestCase {
     func testAboutNamesTheApp() {
         // This menu belongs to Finder's toolbar, not to a menu bar of Yatu's
         // own, so a bare "About" would not say whose.
-        let items = MenuModel.items(for: .terminal,
-                                    installedTerminals: terminals, installedEditors: editors)
+        let items = MenuModel.items(installedTerminals: terminals, installedEditors: editors)
         guard let about = items.last else { return XCTFail("no items") }
         XCTAssertEqual(about.kind, .about)
         XCTAssertEqual(about.title, "About Yatu")
@@ -274,8 +272,7 @@ final class MenuModelTests: XCTestCase {
     }
 
     func testHeadersAndSeparatorsAreNotChoosable() {
-        let items = MenuModel.items(for: .terminal,
-                                    installedTerminals: terminals, installedEditors: editors)
+        let items = MenuModel.items(installedTerminals: terminals, installedEditors: editors)
         for item in items where !item.isEnabled {
             XCTAssertNil(MenuModel.request(for: item, role: .terminal, selection: [], container: nil))
         }
@@ -284,8 +281,7 @@ final class MenuModelTests: XCTestCase {
     /// The asymmetry that matters: a terminal item sets the default and opens
     /// nothing; an editor item opens once and changes nothing.
     func testTerminalItemsSetTheDefaultAndEditorItemsOpen() {
-        let items = MenuModel.items(for: .terminal,
-                                    installedTerminals: terminals, installedEditors: editors)
+        let items = MenuModel.items(installedTerminals: terminals, installedEditors: editors)
         let folder = URL(fileURLWithPath: "/tmp/project")
 
         let terminalItem = items.first { $0.title == "iTerm" }!
@@ -303,7 +299,7 @@ final class MenuModelTests: XCTestCase {
         // With no terminals and no editors the menu is these two and nothing
         // else -- it must never be empty, which would be a button that opens a
         // blank frame.
-        let items = MenuModel.items(for: .terminal, installedTerminals: [], installedEditors: [])
+        let items = MenuModel.items(installedTerminals: [], installedEditors: [])
         XCTAssertEqual(items.map(\.title), ["Settings…", "About Yatu"])
     }
 }

@@ -19,7 +19,6 @@
 //
 
 import Foundation
-import YatuUpstream
 
 public enum HandOff {
 

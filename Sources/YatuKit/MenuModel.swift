@@ -52,13 +52,12 @@ public enum MenuModel {
         }
     }
 
-    /// The menu for a role, given what is installed.
+    /// The menu, given what is installed. It is the same for both roles.
     ///
     /// `installed` is passed in rather than looked up so this stays pure: the
     /// extension resolves the catalog once, caches it, and hands the answer
     /// here. Nothing in this function touches the filesystem.
-    public static func items(for role: Role,
-                             installedTerminals: [(SupportedApps, URL)],
+    public static func items(installedTerminals: [(SupportedApps, URL)],
                              installedEditors: [(SupportedApps, URL)]) -> [Item] {
         var items: [Item] = []
 

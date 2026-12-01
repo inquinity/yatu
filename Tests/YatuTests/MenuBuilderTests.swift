@@ -32,10 +32,8 @@ final class MenuBuilderTests: XCTestCase {
     }
 
     private func build(terminals: [SupportedApps] = [.iTerm, .ghostty],
-                       editors: [SupportedApps] = [.vscode, .emacs],
-                       role: Role = .terminal) -> MenuBuilder.Built {
-        MenuBuilder.build(items: MenuModel.items(for: role,
-                                                 installedTerminals: installed(terminals),
+                       editors: [SupportedApps] = [.vscode, .emacs]) -> MenuBuilder.Built {
+        MenuBuilder.build(items: MenuModel.items(installedTerminals: installed(terminals),
                                                  installedEditors: installed(editors)),
                           action: action)
     }
@@ -137,7 +135,7 @@ final class MenuBuilderTests: XCTestCase {
     func testAnEmptyCatalogStillOffersSettingsAndAbout() {
         // Nothing installed is not an error: the menu must still be usable.
         let built = MenuBuilder.build(
-            items: MenuModel.items(for: .terminal, installedTerminals: [], installedEditors: []),
+            items: MenuModel.items(installedTerminals: [], installedEditors: []),
             action: action)
         XCTAssertEqual(built.actionable.count, 2)
         XCTAssertEqual(built.actionable.map(\.title), ["Settings…", "About Yatu"])

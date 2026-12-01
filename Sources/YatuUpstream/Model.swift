@@ -3,12 +3,13 @@
 //  YatuUpstream
 //
 //  Provenance: this is the dependency-free half of upstream's
-//  OpenInTerminalCore/App.swift (Jianing Wang, 2020, MIT) — the `AppType` and
-//  `App` declarations, copied verbatim apart from this header.
+//  OpenInTerminalCore/App.swift (Jianing Wang, 2020, MIT) — the `AppType`
+//  declaration, copied verbatim apart from this header. Upstream's `App`
+//  struct came with it until 2026-11-30, when nothing used it and it was removed.
 //
-//  It is NOT a copy made for convenience. `SupportedApps.swift` next to it is
-//  compiled unchanged and refers to `App` and `AppType` by name, so those types
-//  must exist in the same module. Upstream's own App.swift cannot supply them:
+//  It is NOT a copy made for convenience. YatuKit's `SupportedApps` and `Role`
+//  refer to `AppType` by name, so the type must exist in a module they can
+//  import. Upstream's own App.swift cannot supply it:
 //  its `Openable` extension reaches FinderManager, DefaultsManager,
 //  ScriptManager, Constants, OITError and logw — that is, the whole of
 //  OpenInTerminalCore, including the three pieces Yatu exists to replace
@@ -23,22 +24,4 @@ import Foundation
 public enum AppType: String, Codable {
     case terminal
     case editor
-}
-
-public struct App: Codable {
-    public var name: String
-    public var path: String?
-    public var bundleId: String?
-    public var type: AppType
-
-    public init(name: String, type: AppType) {
-        self.name = name
-        self.type = type
-    }
-}
-
-extension App: Equatable {
-    public static func == (lhs: App, rhs: App) -> Bool {
-        return lhs.name == rhs.name && lhs.bundleId == rhs.bundleId
-    }
 }

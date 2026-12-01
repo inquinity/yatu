@@ -17,7 +17,6 @@
 
 import AppKit
 import YatuKit
-import YatuUpstream
 
 final class InstalledApps {
 

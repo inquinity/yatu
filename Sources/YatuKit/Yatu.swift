@@ -16,7 +16,6 @@
 
 import AppKit
 import Foundation
-import YatuUpstream
 
 public enum Yatu {
 
@@ -105,6 +104,7 @@ final class LaunchCoordinator: NSObject, NSApplicationDelegate, NSWindowDelegate
     /// the margin, and it is only ever paid when the app was opened directly.
     private static let handOffGrace: TimeInterval = 0.35
 
+    // outskirts:ignore - assign-only on purpose: NSApplication holds its delegate weakly, and this is the strong reference
     private static var retained: AnyObject?
 
     private init(role: Role, settings: Settings, opensSettings: Bool) {
