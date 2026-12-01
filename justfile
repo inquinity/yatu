@@ -12,7 +12,7 @@ name := "Yatu"
 default:
     @just --list
 
-# Build Yatu.app into dist/, stamped with the build id (`<release build>.<n>`) and the commit.
+# Build Yatu.app into dist/, counted on the build-number odometer and stamped with the commit.
 build *args:
     scripts/build.sh {{ args }}
 
@@ -46,7 +46,7 @@ notes:
 bump segment:
     scripts/bump-version.sh {{ segment }}
 
-# Prepare a release: new build number, composed notes, commit "Release <v> build <n>", signed tag. Pushes nothing.
+# Prepare a release: the odometer's next build number, composed notes, commit "Release <v> build <n>", signed tag. Pushes nothing.
 release: _require-clean _require-notes
     #!/usr/bin/env bash
     set -euo pipefail

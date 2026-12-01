@@ -63,13 +63,14 @@ enabled again. That is expected.
 A built bundle identifies itself:
 
 ```bash
-/Applications/Yatu.app/Contents/MacOS/Yatu --version    # 1.0.3 build 3.7 · 1a2b3c4 (a test build)
+/Applications/Yatu.app/Contents/MacOS/Yatu --version    # 1.0.3 build 7 · 1a2b3c4 (a test build)
 /Applications/Yatu.app/Contents/MacOS/Yatu --identity   # bundle id, team, commit, build date
 just version                                                # the version and build number from Version.xcconfig
 
-A release carries the release build number from `Version.xcconfig`; every other build counts up from
-it, so `1.0.3 build 3.7` is the seventh test build made in this clone since build 3. It sorts after the
-release it was built on and before the next one, and the counter (in the git directory) is not tracked.
+The build number is an odometer: every build adds one and it never goes down. A release carries the number its
+release commit holds in `Version.xcconfig`, and shows no commit; every other build counts one on from the
+highest number this clone has seen, so `1.0.3 build 7` is a test build, and the count (in the git directory) is
+not tracked.
 ```
 
 ## Regenerating the toolbar symbol

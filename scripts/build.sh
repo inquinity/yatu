@@ -254,13 +254,15 @@ binary_directory() {
 write_info_plist() {
     local destination=$1 executable=$2 app_name=$3 bundle_id=$4 usage_description=$5
     local template=${6:-$PLIST_TEMPLATE}
-    local version build_number build_commit build_date
+    local version build_number build_commit build_date build_kind
 
     version="$(scripts/ver)"
     build_number="$BUILD_NUMBER"
     # The commit the bundle was built from, with + when tracked files have uncommitted changes.
     build_commit="$(scripts/build-id --commit)"
     [[ -n "$build_commit" ]] || build_commit="unknown"
+    build_kind=dev
+    [[ "$RELEASE" != true ]] || build_kind=release
     # Build date comes from the commit, not the clock, so a rebuild of the same
     # commit produces the same plist (S-series finding in the build review).
     build_date="$(git show -s --format=%cI HEAD 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -274,6 +276,7 @@ write_info_plist() {
     COPYRIGHT="$COPYRIGHT" \
     USAGE_DESCRIPTION="$usage_description" \
     BUILD_COMMIT="$build_commit" \
+    BUILD_KIND="$build_kind" \
     BUILD_DATE="$build_date" \
     UPSTREAM_VERSION="$UPSTREAM_VERSION" \
     python3 -c '
@@ -477,10 +480,10 @@ if [[ "$DRY_RUN" != true ]]; then
     mkdir -p "$OUTPUT_DIR"
 fi
 
-# One number for every bundle in this run. A release carries the release build number
-# from Version.xcconfig, which the release commit and the tag rely on. Anything else gets
-# <release build>.<n>, where n counts the dev builds in this clone (scripts/build-id), so a
-# test build is never mistaken for the release it was built on.
+# One number for every bundle in this run, from the build-number odometer (scripts/build-id).
+# A release carries the number its release commit holds in Version.xcconfig, which the tag
+# relies on. Anything else counts itself first, so no two builds of a clone share a number;
+# the bundle's YatuBuildKind says which kind it is.
 if [[ "$RELEASE" == true ]]; then
     BUILD_NUMBER="$(scripts/build-id --release --number)"
 elif [[ "$DRY_RUN" == true ]]; then

@@ -58,6 +58,9 @@
 	<!-- Stamped by scripts/build.sh so a bundle can always be traced to a commit. -->
 	<key>YatuBuildCommit</key>
 	<string>@BUILD_COMMIT@</string>
+	<!-- "release" for the build the release procedure makes from the tagged commit, "dev" for any other. -->
+	<key>YatuBuildKind</key>
+	<string>@BUILD_KIND@</string>
 	<key>YatuBuildDate</key>
 	<string>@BUILD_DATE@</string>
 	<key>YatuUpstreamVersion</key>
