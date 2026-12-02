@@ -24,9 +24,9 @@ one shape at toolbar size instead of a floating line.
 
 ## Test builds are numbered
 
-A build made from source now reports a dotted build number such as `1.7`, so a
-test build can no longer be mistaken for the release it was built on. Releases
-are unchanged.
+Every build, from source or for release, adds one to the build number, which
+never goes back. A build made from source also shows the commit it was built
+from, so a test build can no longer be mistaken for the release it was built on.
 
 ## The app icon follows the system icon style
 
