@@ -139,3 +139,6 @@ dist/
 # .git/info/exclude so it survives a clone.
 security-review/
 build.noindex/
+
+# Local release credentials (notary profile name)
+Secrets.xcconfig
