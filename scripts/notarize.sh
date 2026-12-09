@@ -52,7 +52,6 @@ print_colored() {
 }
 
 TEAM_ID="45GJWJVQN2"
-NOTARY_PROFILE="${NOTARY_PROFILE:-altman-notary}"
 OUTPUT_DIR="dist"
 APP_NAME="Yatu"
 
@@ -73,8 +72,8 @@ Options:
   -n, --dry-run   Check everything and stop before uploading.
   -h, --help      Show this help
 
-Environment:
-  NOTARY_PROFILE  notarytool keychain profile. Default: altman-notary"
+Settings (environment, else Secrets.xcconfig; see Secrets.xcconfig.example):
+  NOTARY_PROFILE  notarytool keychain profile. No default."
 }
 
 die() {
@@ -92,6 +91,9 @@ while (( $# )); do
 done
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# No default: the profile's name stays out of this public repository. local-secret names the setting if it is missing.
+NOTARY_PROFILE="$(scripts/local-secret NOTARY_PROFILE)" || exit 1
 
 app="$OUTPUT_DIR/$APP_NAME.app"
 archive="$OUTPUT_DIR/$APP_NAME-notarize.zip"
@@ -117,9 +119,9 @@ codesign --verify --strict --deep "$app" || die "$app fails strict deep verifica
 print_colored "$COLOR_GREEN" "  signed by $TEAM_ID, hardened runtime on, verifies strictly"
 
 xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1 \
-    || die "notarytool profile '$NOTARY_PROFILE' is not usable.
-  Create it with: xcrun notarytool store-credentials $NOTARY_PROFILE"
-print_colored "$COLOR_GREEN" "  notary profile '$NOTARY_PROFILE' works"
+    || die "the notarytool profile named by NOTARY_PROFILE is not usable.
+  Create it with: xcrun notarytool store-credentials <profile name>"
+print_colored "$COLOR_GREEN" "  notary profile works"
 
 if (( dry_run )); then
     print_colored "$COLOR_BRIGHTYELLOW" "
@@ -161,7 +163,7 @@ except Exception:
 if [[ "$status" != "Accepted" ]]; then
     print_colored "$COLOR_RED" "Notarization status: $status"
     [[ -n "$submission" ]] && print_colored "$COLOR_YELLOW" "Why:
-  xcrun notarytool log $submission --keychain-profile $NOTARY_PROFILE"
+  xcrun notarytool log $submission --keychain-profile <NOTARY_PROFILE>"
     die "not accepted; nothing was stapled"
 fi
 print_colored "$COLOR_GREEN" "  Accepted (submission $submission)"

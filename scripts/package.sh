@@ -42,7 +42,6 @@ print_colored() {
 }
 
 TEAM_ID="45GJWJVQN2"
-NOTARY_PROFILE="${NOTARY_PROFILE:-altman-notary}"
 OUTPUT_DIR="dist"
 APP_NAME="Yatu"
 
@@ -63,8 +62,9 @@ Options:
                             packaging itself without uploading.
   -h, --help                Show this help
 
-Environment:
-  NOTARY_PROFILE  notarytool keychain profile. Default: altman-notary"
+Settings (environment, else Secrets.xcconfig; see Secrets.xcconfig.example):
+  NOTARY_PROFILE  notarytool keychain profile. No default; needed unless
+                  --skip-notarization is given."
 }
 
 die() {
@@ -82,6 +82,11 @@ while (( $# )); do
 done
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# No default: the profile's name stays out of this public repository. local-secret names the setting if it is missing.
+if (( ! skip_notarization )); then
+    NOTARY_PROFILE="$(scripts/local-secret NOTARY_PROFILE)" || exit 1
+fi
 
 app="$OUTPUT_DIR/$APP_NAME.app"
 version="$(scripts/ver)"
