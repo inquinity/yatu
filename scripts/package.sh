@@ -46,9 +46,11 @@ OUTPUT_DIR="dist"
 APP_NAME="Yatu"
 
 skip_notarization=0
+# A published dev build's image carries its build number: Yatu-<version>-<n>.dmg.
+dmg_build=""
 
 usage() {
-    print_colored "$COLOR_YELLOW" "Usage: $(basename "$0") [--skip-notarization] [-h|--help]
+    print_colored "$COLOR_YELLOW" "Usage: $(basename "$0") [--skip-notarization] [--build N] [-h|--help]
 
 Package $OUTPUT_DIR/$APP_NAME.app into a DMG and write SHA256SUMS.
 
@@ -60,6 +62,8 @@ Options:
       --skip-notarization   Build the DMG but do not notarize or staple it.
                             The result is NOT distributable; for checking the
                             packaging itself without uploading.
+      --build N             Name the image $APP_NAME-<version>-N.dmg, for a
+                            published dev build (release.sh --dev).
   -h, --help                Show this help
 
 Settings (environment, else Secrets.xcconfig; see Secrets.xcconfig.example):
@@ -75,6 +79,9 @@ die() {
 while (( $# )); do
     case "$1" in
         --skip-notarization) skip_notarization=1 ;;
+        --build)
+            dmg_build="${2:-}"; shift
+            [[ "$dmg_build" =~ ^[0-9]+$ ]] || die "--build needs a whole number" ;;
         -h|--help)           usage; exit 0 ;;
         *) print_colored "$COLOR_RED" "Unknown argument: $1"; usage; exit 2 ;;
     esac
@@ -91,6 +98,7 @@ fi
 app="$OUTPUT_DIR/$APP_NAME.app"
 version="$(scripts/ver)"
 dmg="$OUTPUT_DIR/$APP_NAME-$version.dmg"
+[[ -z "$dmg_build" ]] || dmg="$OUTPUT_DIR/$APP_NAME-$version-$dmg_build.dmg"
 checksums="$OUTPUT_DIR/SHA256SUMS"
 
 # MARK: - Refuse to package something undistributable

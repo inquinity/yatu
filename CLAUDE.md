@@ -70,6 +70,7 @@ just lint                                   # shellcheck every script; shared fi
 just dead-code                              # outskirts unused-code scan; new findings fail (baseline: docs/dead-code-baseline.txt)
 just release                                # prepare the release commit and signed tag (docs/RELEASING.md)
 just publish build                          # then notarize, verify; push, draft, publish, cask need --go
+just release --dev                          # a published dev build: only the signed tag dev-<v>-<n>; then publish <stage> --dev
 scripts/attack-matrix.sh --live             # hostile input at an installed Yatu
 scripts/which-yatu.sh                       # what is installed; is the extension enabled?
 just --list                                 # every task

@@ -8,6 +8,13 @@ could order two copies of Yatu by it, and a local build was indistinguishable
 from the release it was built on. It is now a single monotonic integer that only
 ever goes up, which is what the field is for.
 
+## Dev builds through Homebrew
+
+`brew install --cask inquinity/tap/yatu@dev` follows the newest of the latest
+release and the latest dev build, so you can try changes before they are
+released. It replaces the `yatu` cask rather than sitting beside it; see the
+README.
+
 ## The supported apps list is Yatu's own, and shorter
 
 Atom, AppCode, Fleet, TextMate and Hyper are no longer supported: each is
