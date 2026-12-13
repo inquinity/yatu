@@ -322,7 +322,7 @@ compile_app_icon() {  # $1 = the bundle's Resources directory
     fi
     [[ -f "$work/AppIcon.icns" ]] || die "actool produced no AppIcon.icns from $ICON_DOCUMENT"
     [[ -f "$work/Assets.car" ]] || die "actool produced no Assets.car from $ICON_DOCUMENT"
-    xcrun assetutil --info "$work/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
+    grep -q '"Name" : "AppIcon"' <<<"$(xcrun assetutil --info "$work/Assets.car" 2>/dev/null)" \
         || die "the compiled Assets.car carries no AppIcon"
     install -m 644 "$work/AppIcon.icns" "$resources/AppIcon.icns"
     install -m 644 "$work/Assets.car" "$resources/Assets.car"
