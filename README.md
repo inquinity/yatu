@@ -41,6 +41,17 @@ turn extensions on yourself.
 **2. Add the button.** In Finder, choose **View → Customize Toolbar**, then drag **Yatu** into the
 toolbar and click Done.
 
+**Dev builds.** To try changes before they are released, install `yatu@dev` instead: it follows
+whichever is newer, the latest release or the latest dev build. Dev builds are signed and notarized
+like releases, appear as pre-releases on the Releases page, and show their commit in About
+(`1.0.3 build 41 · 1a2b3c4`). Both casks install the same app, so only one can be installed at a
+time, and your settings carry across a switch:
+
+```bash
+brew uninstall --cask yatu
+brew install --cask inquinity/tap/yatu@dev
+```
+
 ## Using it
 
 **Click** the button to open your default terminal at the current folder.

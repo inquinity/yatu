@@ -70,6 +70,9 @@ UPSTREAM_VERSION="1.2.8"
 BUILD_CONFIGURATION="release"
 # Ad-hoc by default; --release signs with the Developer ID for this team.
 RELEASE=false
+# --release --dev: signed like a release, but a published dev build (docs/RELEASING.md, "Dev track"),
+# stamped "dev" with its commit and numbered by the signed tag dev-<version>-<n> on HEAD.
+DEV=false
 SIGNING_IDENTITY=""
 TEAM_ID="45GJWJVQN2"
 # What `codesign -dr -` must amount to for a release build.
@@ -112,6 +115,9 @@ Options:
   -d, --debug       Build the debug configuration instead of release
       --release     Sign with the Developer ID for team 45GJWJVQN2 and assert
                     the result. Refuses a dirty or untracked tree.
+      --dev         With --release: a published dev build. Its build number is
+                    the one in the signed tag dev-<version>-<n> on HEAD, and it
+                    shows its commit like any dev build.
       --native      Build for this Mac only, skipping the universal binary
   -o, --open        Reveal the output directory in Finder when done
   -n, --dry-run     Show what would be built without building it
@@ -262,7 +268,7 @@ write_info_plist() {
     build_commit="$(scripts/build-id --commit)"
     [[ -n "$build_commit" ]] || build_commit="unknown"
     build_kind=dev
-    [[ "$RELEASE" != true ]] || build_kind=release
+    [[ "$RELEASE" != true || "$DEV" == true ]] || build_kind=release
     # Build date comes from the commit, not the clock, so a rebuild of the same
     # commit produces the same plist (S-series finding in the build review).
     build_date="$(git show -s --format=%cI HEAD 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -316,7 +322,7 @@ compile_app_icon() {  # $1 = the bundle's Resources directory
     fi
     [[ -f "$work/AppIcon.icns" ]] || die "actool produced no AppIcon.icns from $ICON_DOCUMENT"
     [[ -f "$work/Assets.car" ]] || die "actool produced no Assets.car from $ICON_DOCUMENT"
-    xcrun assetutil --info "$work/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
+    grep -q '"Name" : "AppIcon"' <<<"$(xcrun assetutil --info "$work/Assets.car" 2>/dev/null)" \
         || die "the compiled Assets.car carries no AppIcon"
     install -m 644 "$work/AppIcon.icns" "$resources/AppIcon.icns"
     install -m 644 "$work/Assets.car" "$resources/Assets.car"
@@ -434,6 +440,7 @@ while [[ $# -gt 0 ]]; do
         -h|--help)    usage; exit 0 ;;
         -d|--debug)   BUILD_CONFIGURATION="debug"; shift ;;
         --release)    RELEASE=true; shift ;;
+        --dev)        DEV=true; shift ;;
         --native)     UNIVERSAL=false; shift ;;
         -o|--open)    OPEN_AFTER_BUILD=true; shift ;;
         -n|--dry-run) DRY_RUN=true; shift ;;
@@ -451,6 +458,7 @@ fi
 # A release must be reproducible from what is committed. Signing a tree with
 # uncommitted or untracked files produces a binary nobody can rebuild, and the
 # build this replaces did exactly that (finding S3).
+[[ "$DEV" != true || "$RELEASE" == true ]] || die "--dev is only for a published dev build, with --release"
 if [[ "$RELEASE" == true ]]; then
     [[ "$BUILD_CONFIGURATION" == "release" ]] \
         || die "--release and --debug are contradictory"
@@ -483,8 +491,14 @@ fi
 # One number for every bundle in this run, from the build-number odometer (scripts/build-id).
 # A release carries the number its release commit holds in Version.xcconfig, which the tag
 # relies on. Anything else counts itself first, so no two builds of a clone share a number;
-# the bundle's YatuBuildKind says which kind it is.
-if [[ "$RELEASE" == true ]]; then
+# the bundle's YatuBuildKind says which kind it is. A published dev build takes the number its tag records.
+if [[ "$DEV" == true ]]; then
+    dev_tag="$(git tag --points-at HEAD --list "dev-$(scripts/ver)-*")"
+    [[ "$dev_tag" =~ ^dev-[0-9]+\.[0-9]+\.[0-9]+-([0-9]+)$ ]] \
+        || die "--dev needs exactly one tag dev-$(scripts/ver)-<n> on HEAD: run just release --dev first"
+    git tag -v "$dev_tag" >/dev/null 2>&1 || die "$dev_tag is not a signed tag that verifies"
+    BUILD_NUMBER="${BASH_REMATCH[1]}"
+elif [[ "$RELEASE" == true ]]; then
     BUILD_NUMBER="$(scripts/build-id --release --number)"
 elif [[ "$DRY_RUN" == true ]]; then
     BUILD_NUMBER="$(scripts/build-id --number)"
